@@ -50,6 +50,20 @@ password.
 No tocar motores, solo selector de proveedor SQL y arranque EnsureCreated()
 para SQLite.
 
+## 8. Cambios recientes (solo UI y API segura)
+
+- Cambiar password: `POST /api/Auth/change-password` con `currentPassword` y
+  `newPassword` (botón "Cambiar password" en el topbar).
+- Respaldo SQLite Admin: `GET /api/Admin/backup-db` con `[Authorize(Roles="Admin")]`
+  (botón "Descargar respaldo" en el Dashboard, solo Admin).
+- Exportar facturas: `GET /api/Exportaciones/facturas-excel`.
+- PDF por factura: `GET /api/Exportaciones/factura/{id}/pdf` (Folio, Cliente, RFC,
+  Fecha, Subtotal, IVA, Total, MDR 3.5%, IVA comisión, Neto, Score y Decisión).
+- Buscar/filtrar en servidor: `GET /api/Clientes?buscar=` (nombre/RFC) y
+  `GET /api/Facturas?buscar=&desde=&hasta=&decision=`.
+- Historial del cliente: `GET /api/Clientes/{id}/historial` con facturas, total
+  facturado, total neto recibido, cantidad y última factura ("Sin facturas todavía").
+
 ## 7. Pendiente
 
 - primer cliente real en Prod
