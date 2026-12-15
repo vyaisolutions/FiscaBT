@@ -1,0 +1,56 @@
+# Handoff Prod — FiscaBT V1 Demo Seguro
+
+Estado guardado antes de reiniciar la sesión. Solo traspaso de información,
+sin cambios a motores ni a producción.
+
+## 1. Staging
+
+- URL: https://fiscabt-staging.azurewebsites.net
+- RG: rg-fiscabt-staging
+- Plan: plan-fiscabt-staging B1 West US 2
+- SQLite: fiscabt.db
+- Login: admin@test.com / Admin123! funciona
+- Build: 0 errores
+- Tests: 40/40
+
+## 2. Prod
+
+- URL: https://fiscabt-prod.azurewebsites.net
+- RG: rg-fiscabt-prod
+- Plan: plan-fiscabt-prod B1 West US 2
+- Estado: Running
+- /health: 200
+- /swagger: 200
+
+## 3. IMPORTANTE Prod
+
+La base activa y verificada es prod-verify3.db, NO fiscabt-prod.db (esa quedó
+vacía de un intento anterior). No cambiar la base sin autorización. No detener
+la app. No borrar ADMIN_PASSWORD.
+
+## 4. ADMIN_PASSWORD de Prod
+
+Lo tiene el usuario en Azure Portal > Environment variables. NO lo imprimas,
+NO lo leas, NO lo pidas por chat. El usuario ya pudo entrar a Prod con ese
+password.
+
+## 5. Verificación Prod ya hecha
+
+- login OK
+- cliente creado
+- factura total 1160.00
+- MDR 40.60
+- IVA comisión 6.50
+- Neto 1112.90
+- Antifraude Score 20 APROBADA
+- datos de prueba borrados
+
+## 6. Alcance técnico
+
+No tocar motores, solo selector de proveedor SQL y arranque EnsureCreated()
+para SQLite.
+
+## 7. Pendiente
+
+- primer cliente real en Prod
+- luego dominio propio
