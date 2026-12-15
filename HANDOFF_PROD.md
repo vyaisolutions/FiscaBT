@@ -191,6 +191,9 @@ detenida. Despliegues: solo Staging en estos lotes.
 - **29. API/Webhooks:** API Keys y Webhooks solo guardados.
 - **30. Final:** boton "Probar todo" (muestra Todo OK al cargar todas las
   paginas), mensajes de error en rojo bonito y en espanol (sin JSON feo).
+- **30b. Fix Probar todo (2026-12-15):** cuadro persistente `probarTodoCuadro`
+  en Dashboard: muestra "Probando...", luego "Todo OK - 19 paginas probadas"
+  en verde o "Fallo en: [lista]" en rojo, visible minimo 5 s, con boton Cerrar.
 
 Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
 detenida. Despliegues: solo Staging en este cierre.

@@ -188,24 +188,36 @@ $("crearOperadorBtn").addEventListener("click", async () => {
 });
 
 $("probarTodoBtn").addEventListener("click", async () => {
-  const msg = $("probarTodoMsg");
-  msg.textContent = "Probando todas las páginas...";
+  const cuadro = $("probarTodoCuadro");
+  cuadro.hidden = false;
+  cuadro.className = "detalle probando";
+  cuadro.innerHTML = "<div>Probando... no cierres esta ventana</div>";
+  const inicio = Date.now();
   const paginas = [
-    () => api("/health").catch(() => api("/api/Reportes/resumen")),
-    loadDashboard, loadReportes, loadClientes, loadFacturas, loadConciliacion,
-    loadGraficas, loadAlertas, loadCobro, loadReporteMensual,
-    loadCotizaciones, loadConceptos, loadRecurrentes, loadAgenda,
-    loadProveedores, loadGastos, loadProductos, loadCuentas, loadNotificaciones
+    ["Salud", () => api("/health").catch(() => api("/api/Reportes/resumen"))],
+    ["Dashboard", loadDashboard], ["Reportes", loadReportes], ["Clientes", loadClientes],
+    ["Facturas", loadFacturas], ["Conciliacion", loadConciliacion], ["Graficas", loadGraficas],
+    ["Alertas", loadAlertas], ["Cobro", loadCobro], ["ReporteMensual", loadReporteMensual],
+    ["Cotizaciones", loadCotizaciones], ["Conceptos", loadConceptos], ["Recurrentes", loadRecurrentes],
+    ["Agenda", loadAgenda], ["Proveedores", loadProveedores], ["Gastos", loadGastos],
+    ["Productos", loadProductos], ["Cuentas", loadCuentas], ["Notificaciones", loadNotificaciones]
   ];
-  try {
-    for (const cargar of paginas) await cargar();
-    const secciones = document.querySelectorAll("#appView section, #appView .card");
-    secciones.forEach(s => { if (s.hidden) s.hidden = false; });
-    msg.textContent = "Todo OK";
-    showMsg("");
-  } catch (e) {
-    msg.textContent = "";
-    showMsg("No todo cargó bien: " + (e.message || "revisa tu conexión"));
+  const fallos = [];
+  for (const [nombre, cargar] of paginas) {
+    try { await cargar(); }
+    catch (e) { fallos.push(nombre + ": " + (e.message || "error")); }
+  }
+  const secciones = document.querySelectorAll("#appView section, #appView .card");
+  secciones.forEach(s => { if (s.hidden) s.hidden = false; });
+  const espera = Math.max(0, 5000 - (Date.now() - inicio));
+  await new Promise(r => setTimeout(r, espera));
+  cuadro.hidden = false;
+  if (fallos.length === 0) {
+    cuadro.className = "detalle ok";
+    cuadro.innerHTML = "<div>Todo OK - " + paginas.length + " paginas probadas</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
+  } else {
+    cuadro.className = "detalle fallo";
+    cuadro.innerHTML = "<div>Fallo en: " + fallos.map(f => "<div>" + f + "</div>").join("") + "</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
   }
 });
 
