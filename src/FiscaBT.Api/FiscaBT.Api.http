@@ -1,0 +1,6 @@
+@FiscaBT.Api_HostAddress = http://localhost:5111
+
+GET {{FiscaBT.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
