@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -24,6 +24,8 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<ActionResult> Register(RegisterDto dto)
     {
+        if (dto.Password == null || dto.Password.Length < 6)
+            return BadRequest("La contraseña debe tener al menos 6 caracteres");
         if (await _db.Usuarios.AnyAsync(u => u.Email == dto.Email))
             return BadRequest("Ya existe ese email");
 
@@ -50,6 +52,22 @@ public class AuthController : ControllerBase
         return Ok(new { token, usuario.Nombre, usuario.Email, usuario.Rol });
     }
 
+    [HttpPost("make-admin")]
+    public async Task<ActionResult> MakeAdmin(MakeAdminDto dto)
+    {
+        var existeAdmin = await _db.Usuarios.AnyAsync(u => u.Rol == "Admin");
+        if (existeAdmin && !(User.Identity?.IsAuthenticated ?? false))
+            return Unauthorized();
+        if (existeAdmin && !User.IsInRole("Admin"))
+            return Forbid();
+
+        var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (usuario == null) return NotFound("Usuario no encontrado");
+        usuario.Rol = "Admin";
+        await _db.SaveChangesAsync();
+        return Ok(new { usuario.Id, usuario.Email, usuario.Nombre, usuario.Rol });
+    }
+
     private string GenerarToken(Usuario u)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
@@ -72,3 +90,4 @@ public class AuthController : ControllerBase
 
 public record RegisterDto(string Nombre, string Email, string Password);
 public record LoginDto(string Email, string Password);
+public record MakeAdminDto(string Email);

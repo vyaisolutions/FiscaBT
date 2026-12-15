@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FiscaBT</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="loginView" class="login-wrap">
+  <form id="loginForm" class="card login-card">
+    <h1>FiscaBT</h1>
+    <p class="muted">Entra con tu cuenta para ver clientes, facturas y reportes.</p>
+    <label>Email <input id="loginEmail" type="email" required placeholder="admin@test.com"></label>
+    <label>Password <input id="loginPassword" type="password" required placeholder="Admin123!"></label>
+    <button type="submit" class="primary">Entrar</button>
+    <p id="loginError" class="error"></p>
+  </form>
+</main>
+
+<div id="appView" class="layout" hidden>
+  <header class="topbar">
+    <div><strong>FiscaBT</strong> <span id="userInfo" class="muted"></span></div>
+    <div class="row">
+      <span id="adminTools" class="row" hidden>
+        <input id="makeAdminEmail" type="email" placeholder="email para hacer Admin">
+        <button id="makeAdminBtn" type="button">Hacer Admin</button>
+      </span>
+      <button id="logoutBtn" type="button">Logout</button>
+    </div>
+  </header>
+
+  <section>
+    <h2>Resumen</h2>
+    <div id="resumenCards" class="cards"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Total por cliente</h2>
+      <table><thead><tr><th>Cliente</th><th>Facturas</th><th>Facturado</th><th>IVA</th></tr></thead><tbody id="porClienteBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Total por mes</h2>
+      <div class="row"><input id="anioInput" type="number" placeholder="Año, ej. 2026"><button id="anioBtn" type="button">Ver</button></div>
+      <table><thead><tr><th>Mes</th><th>Facturas</th><th>Facturado</th></tr></thead><tbody id="porMesBody"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Clientes</h2>
+    <form id="clienteForm" class="row wrap">
+      <input id="clienteId" type="hidden">
+      <input id="clienteNombre" placeholder="Nombre" required>
+      <input id="clienteRfc" placeholder="RFC" required>
+      <input id="clienteEmail" type="email" placeholder="Email" required>
+      <button type="submit" class="primary">Guardar cliente</button>
+      <button id="clienteCancel" type="button" hidden>Cancelar</button>
+    </form>
+    <table><thead><tr><th>Id</th><th>Nombre</th><th>RFC</th><th>Email</th><th>Acciones</th></tr></thead><tbody id="clientesBody"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Facturas</h2>
+    <form id="facturaForm" class="row wrap">
+      <select id="facturaCliente" required></select>
+      <input id="facturaFolio" placeholder="Folio, ej. F-001" required>
+      <input id="facturaSubtotal" type="number" step="0.01" min="0.01" placeholder="Subtotal" required>
+      <span id="facturaCalc" class="muted">IVA: $0.00 · Total: $0.00</span>
+      <button type="submit" class="primary">Crear factura</button>
+    </form>
+    <table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table>
+    <pre id="facturaDetalle" class="detalle" hidden></pre>
+  </section>
+  <p id="msg" class="error"></p>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
