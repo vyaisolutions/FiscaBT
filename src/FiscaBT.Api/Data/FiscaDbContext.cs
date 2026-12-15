@@ -15,4 +15,9 @@ public class FiscaDbContext : DbContext
     public DbSet<TokenRevocado> TokensRevocados => Set<TokenRevocado>();
     public DbSet<Antifraude> Antifraude => Set<Antifraude>();
     public DbSet<Conciliacion> Conciliacion => Set<Conciliacion>();
+    public DbSet<Cotizacion> Cotizaciones => Set<Cotizacion>();
+    public DbSet<Concepto> Conceptos => Set<Concepto>();
+    public DbSet<Abono> Abonos => Set<Abono>();
+    public DbSet<NotaCredito> NotasCredito => Set<NotaCredito>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
 }

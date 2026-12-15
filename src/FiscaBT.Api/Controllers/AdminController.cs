@@ -14,6 +14,24 @@ public class AdminController : ControllerBase
     private readonly FiscaDbContext _db;
     public AdminController(FiscaDbContext db) => _db = db;
 
+    [HttpGet("empresa")]
+    public async Task<IActionResult> Empresa()
+    {
+        var e = await _db.Empresas.FirstOrDefaultAsync();
+        if (e == null) { e = new FiscaBT.Api.Models.Empresa(); _db.Empresas.Add(e); await _db.SaveChangesAsync(); }
+        return Ok(e);
+    }
+
+    [HttpPut("empresa")]
+    public async Task<IActionResult> GuardarEmpresa(FiscaBT.Api.Models.Empresa datos)
+    {
+        var e = await _db.Empresas.FirstOrDefaultAsync();
+        if (e == null) { e = new FiscaBT.Api.Models.Empresa(); _db.Empresas.Add(e); }
+        e.Nombre = datos.Nombre; e.Rfc = datos.Rfc; e.Direccion = datos.Direccion; e.Telefono = datos.Telefono; e.Email = datos.Email;
+        await _db.SaveChangesAsync();
+        return Ok(e);
+    }
+
     [HttpGet("usuarios")]
     public async Task<IActionResult> Usuarios()
     {

@@ -106,6 +106,32 @@ detenida. Despliegues: solo Staging en este lote.
 Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
 detenida. Despliegues: solo Staging en estos lotes.
 
+## Lotes 10 a 19 (solo Staging, Prod intacto)
+
+- **10 Cotizaciones:** CRUD con Estado Pendiente/Aceptada/Rechazada,
+  `POST /api/Cotizaciones/{id}/convertir-a-factura`, buscador y filtro por estado.
+- **11 Conceptos:** tabla `Conceptos` (Nombre, Descripcion, Precio, IVA, Activo) y
+  selector que auto-llena precio/descripcion en Factura y Cotizacion.
+- **12 Pagos parciales:** Abonos (monto, fecha, Efectivo/Transferencia/Tarjeta),
+  saldo 0 marca Pagada, Total/Abonado/Saldo en detalle.
+- **13 Recurrentes:** checkbox "Factura Recurrente" Mensual, pagina Recurrentes y
+  `POST /api/Facturas/{id}/generar-siguiente-mes`.
+- **14 Descuentos y Notas:** `DescuentoPorcentaje` sobre el subtotal, Notas de
+  Credito por factura, Total Final = Total - Notas en el detalle.
+- **15 Agenda:** calendario mensual con vencimientos en rojo y pagadas en verde,
+  click en un dia lista sus facturas.
+- **16 Busqueda y atajos:** `GET /api/Busqueda`, Ctrl+K/Ctrl+N/Ctrl+C.
+- **17 Personalizacion:** "Mi Empresa" (Admin) en PDF/Excel y Tema Claro/Oscuro
+  guardado en `localStorage`.
+- **18 Seguridad:** bloqueo de login 5 intentos/15 min ya activo con
+  `LOGIN_FALLIDO` en Auditoria; "Cerrar sesion en todos los dispositivos"
+  incrementa `SesionVersion` al cambiar password.
+- **19 Dashboard Pro:** Flujo de caja (Cobrado - Pendiente), Reporte a PDF,
+  Imprimir lista y "Actualizar datos" sin recargar.
+
+Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
+detenida. Despliegues: solo Staging en estos lotes.
+
 ## 7. Pendiente
 
 - primer cliente real en Prod

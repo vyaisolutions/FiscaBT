@@ -183,13 +183,56 @@ public class ExportacionesController : ControllerBase
         return ms.ToArray();
     }
 
+    [HttpGet("reporte-mensual-pdf")]
+    public async Task<IActionResult> ReporteMensualPdf(int? anio, int? mes)
+    {
+        var year = anio ?? DateTime.UtcNow.Year;
+        var month = mes ?? DateTime.UtcNow.Month;
+        var facturas = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).ToListAsync();
+        var empresa = await _db.Empresas.FirstOrDefaultAsync();
+        var lines = new[]
+        {
+            empresa != null ? empresa.Nombre : "FiscaBT",
+            $"Reporte mensual {year}-{month:00}",
+            $"Total facturado: {facturas.Sum(f => f.Total)}",
+            $"Cantidad de facturas: {facturas.Count}",
+            "Gracias por su preferencia"
+        };
+        return File(GenerarPdfSimple(lines), "application/pdf", $"reporte-{year}-{month:00}.pdf");
+    }
+
+    private static byte[] GenerarPdfSimple(string[] lineas)
+    {
+        var content = new StringBuilder();
+        content.Append("BT /F1 16 Tf 56 780 Td ");
+        foreach (var l in lineas) content.Append($"({Pdf(l)}) Tj 0 -24 Td ");
+        content.Append("ET");
+        var cb = Encoding.ASCII.GetBytes(content.ToString());
+        using var ms = new MemoryStream();
+        void W(string s) { var b = Encoding.ASCII.GetBytes(s); ms.Write(b, 0, b.Length); }
+        var offsets = new List<long>();
+        W("%PDF-1.4\n");
+        offsets.Add(ms.Position); W("1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n");
+        offsets.Add(ms.Position); W("2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n");
+        offsets.Add(ms.Position); W("3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>endobj\n");
+        offsets.Add(ms.Position); W($"4 0 obj<</Length {cb.Length}>>stream\n"); ms.Write(cb, 0, cb.Length); W("\nendstream endobj\n");
+        offsets.Add(ms.Position); W("5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n");
+        var xref = ms.Position;
+        W("xref\n0 6\n0000000000 65535 f \n");
+        foreach (var off in offsets) W($"{off:0000000000} 00000 n \n");
+        W($"trailer<</Size 6/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF");
+        return ms.ToArray();
+    }
+
     [HttpGet("factura/{id}/pdf")]
     public async Task<IActionResult> FacturaPdf(int id)
     {
         var filas = await ObtenerFilas(null, null, null, null, id);
         var fila = filas.FirstOrDefault();
         if (fila == null) return NotFound();
-        var bytes = GenerarPdf(fila);
+        var emp = await _db.Empresas.FirstOrDefaultAsync();
+        var empresaTxt = emp == null ? "" : $"{emp.Nombre} | RFC {emp.Rfc} | {emp.Direccion} | {emp.Telefono} | {emp.Email}";
+        var bytes = GenerarPdf(fila, empresaTxt);
         return File(bytes, "application/pdf", $"factura-{fila.Folio}.pdf");
     }
 
@@ -247,13 +290,14 @@ public class ExportacionesController : ControllerBase
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
         .Replace("\"", "&quot;").Replace("'", "&apos;");
 
-    private static byte[] GenerarPdf(FilaExport f)
+    private static byte[] GenerarPdf(FilaExport f, string empresaTxt = "")
     {
         var inv = CultureInfo.InvariantCulture;
         string M(decimal? v) => v?.ToString("0.00", inv) ?? "-";
         var lineas = new[]
         {
             "[ FiscaBT ]",
+            string.IsNullOrEmpty(empresaTxt) ? "FiscaBT - Factura" : empresaTxt,
             "FiscaBT - Factura",
             $"Folio: {f.Folio}",
             $"Cliente: {f.Cliente}",

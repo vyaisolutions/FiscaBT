@@ -180,6 +180,11 @@ tr.faltante td { background: #FFF6E8; }
   table { min-width: 560px; }
   h1 { font-size: 26px; }
 }
+html[data-tema="oscuro"] body { background: #0B1220; color: #E6EDF7; }
+html[data-tema="oscuro"] .card, html[data-tema="oscuro"] .stat { background: #14213A; border-color: #26385E; color: #E6EDF7; }
+html[data-tema="oscuro"] h1, html[data-tema="oscuro"] h2, html[data-tema="oscuro"] .stat b { color: #FFFFFF; }
+html[data-tema="oscuro"] input, html[data-tema="oscuro"] select { background: #0F1B31; color: #E6EDF7; border-color: #2E4470; }
+html[data-tema="oscuro"] tbody td { color: #D8E2F2; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

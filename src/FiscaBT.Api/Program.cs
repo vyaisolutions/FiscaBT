@@ -78,6 +78,13 @@ builder.Services.AddAuthentication("Bearer")
                     var db = context.HttpContext.RequestServices.GetRequiredService<FiscaDbContext>();
                     if (await db.TokensRevocados.AnyAsync(t => t.Jti == jti))
                         context.Fail("Token revocado");
+                    var email = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+                    var svClaim = context.Principal?.FindFirst("sv")?.Value;
+                    if (email != null && svClaim != null && int.TryParse(svClaim, out var sv))
+                    {
+                        var actual = await db.Usuarios.Where(u => u.Email == email).Select(u => (int?)u.SesionVersion).FirstOrDefaultAsync();
+                        if (actual != null && actual.Value != sv) context.Fail("Sesión cerrada en todos los dispositivos");
+                    }
                 }
                 catch { /* Si la tabla aún no existe, no tumbar el demo */ }
             }
@@ -131,7 +138,18 @@ try
             "ALTER TABLE Facturas ADD COLUMN Notas TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE Clientes ADD COLUMN Telefono TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE Clientes ADD COLUMN Notas TEXT NOT NULL DEFAULT ''",
-            "ALTER TABLE Usuarios ADD COLUMN Activo INTEGER NOT NULL DEFAULT 1"
+            "ALTER TABLE Usuarios ADD COLUMN Activo INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE Usuarios ADD COLUMN SesionVersion INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE Facturas ADD COLUMN Descripcion TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE Facturas ADD COLUMN ConceptoId INTEGER NULL",
+            "ALTER TABLE Facturas ADD COLUMN DescuentoPorcentaje TEXT NOT NULL DEFAULT 0",
+            "ALTER TABLE Facturas ADD COLUMN EsRecurrente INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE Facturas ADD COLUMN Frecuencia TEXT NOT NULL DEFAULT ''",
+            "CREATE TABLE IF NOT EXISTS Cotizaciones (Id INTEGER PRIMARY KEY AUTOINCREMENT, ClienteId INTEGER NOT NULL, Folio TEXT NOT NULL, Descripcion TEXT NOT NULL, Subtotal TEXT NOT NULL, Iva TEXT NOT NULL, Total TEXT NOT NULL, Fecha TEXT NOT NULL, Estado TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS Conceptos (Id INTEGER PRIMARY KEY AUTOINCREMENT, Nombre TEXT NOT NULL, Descripcion TEXT NOT NULL, Precio TEXT NOT NULL, Iva TEXT NOT NULL, Activo INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS Abonos (Id INTEGER PRIMARY KEY AUTOINCREMENT, FacturaId INTEGER NOT NULL, Monto TEXT NOT NULL, Fecha TEXT NOT NULL, Metodo TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS NotasCredito (Id INTEGER PRIMARY KEY AUTOINCREMENT, FacturaId INTEGER NOT NULL, Monto TEXT NOT NULL, Motivo TEXT NOT NULL, Fecha TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS Empresas (Id INTEGER PRIMARY KEY AUTOINCREMENT, Nombre TEXT NOT NULL, Rfc TEXT NOT NULL, Direccion TEXT NOT NULL, Telefono TEXT NOT NULL, Email TEXT NOT NULL)"
         })
         {
             try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }

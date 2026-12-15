@@ -22,4 +22,9 @@ public class Factura
     public string EstadoCobro { get; set; } = "Pendiente";
     public DateTime? FechaPago { get; set; }
     public string Notas { get; set; } = string.Empty;
+    public string Descripcion { get; set; } = string.Empty;
+    public int? ConceptoId { get; set; }
+    public decimal DescuentoPorcentaje { get; set; }
+    public bool EsRecurrente { get; set; }
+    public string Frecuencia { get; set; } = string.Empty;
 }

@@ -63,7 +63,9 @@ public class FacturasController : ControllerBase
         if (await _db.Facturas.AnyAsync(f => f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
             return BadRequest("Ese folio ya existe para este cliente");
         if (string.IsNullOrWhiteSpace(factura.EstadoCobro)) factura.EstadoCobro = "Pendiente";
-        (factura.Iva, factura.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(factura.Subtotal);
+        var desc = Math.Clamp(factura.DescuentoPorcentaje, 0m, 100m);
+        var baseDesc = Math.Round(factura.Subtotal * (1m - desc / 100m), 2, MidpointRounding.AwayFromZero);
+        (factura.Iva, factura.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(baseDesc);
         _db.Facturas.Add(factura);
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
@@ -137,6 +139,28 @@ public class FacturasController : ControllerBase
         _db.Facturas.Add(copia);
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(Get), new { id = copia.Id }, copia);
+    }
+
+    [HttpPost("{id}/generar-siguiente-mes")]
+    public async Task<ActionResult<Factura>> GenerarSiguienteMes(int id)
+    {
+        var f = await _db.Facturas.FindAsync(id);
+        if (f == null) return NotFound();
+        var baseFolio = f.Folio + "-M";
+        var folio = baseFolio;
+        var n = 1;
+        while (await _db.Facturas.AnyAsync(x => x.ClienteId == f.ClienteId && x.Folio == folio))
+            folio = $"{baseFolio}{++n}";
+        var copia = new Factura
+        {
+            ClienteId = f.ClienteId, Folio = folio, Descripcion = f.Descripcion, ConceptoId = f.ConceptoId,
+            Subtotal = f.Subtotal, Iva = f.Iva, Total = f.Total,
+            Fecha = f.Fecha.AddMonths(1), FechaVencimiento = f.FechaVencimiento?.AddMonths(1),
+            EsRecurrente = true, Frecuencia = "Mensual", Notas = f.Notas, DescuentoPorcentaje = f.DescuentoPorcentaje
+        };
+        _db.Facturas.Add(copia);
+        await _db.SaveChangesAsync();
+        return Ok(copia);
     }
 
     [HttpPost("{id}/marcar-pagada")]

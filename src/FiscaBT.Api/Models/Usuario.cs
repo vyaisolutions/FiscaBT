@@ -8,5 +8,6 @@ public class Usuario
     public string PasswordHash { get; set; } = "";
     public string Rol { get; set; } = "Usuario";
     public bool Activo { get; set; } = true;
+    public int SesionVersion { get; set; } = 1;
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 }

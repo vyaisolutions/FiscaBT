@@ -129,6 +129,11 @@ public class AuthController : ControllerBase
         if (errores.Count > 0)
             return BadRequest(string.Join(" ", errores));
         usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        if (dto.CerrarTodasLasSesiones)
+        {
+            usuario.SesionVersion++;
+            Response.Cookies.Delete(CookieNombre, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = true, Path = "/" });
+        }
         await _db.SaveChangesAsync();
         await Auditar(usuario.Email, "CHANGE_PASSWORD");
         return Ok(new { mensaje = "Password actualizado" });
@@ -191,7 +196,8 @@ public class AuthController : ControllerBase
             new Claim(ClaimTypes.NameIdentifier, u.Id.ToString()),
             new Claim(ClaimTypes.Email, u.Email),
             new Claim(ClaimTypes.Role, u.Rol),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim("sv", u.SesionVersion.ToString())
         };
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
@@ -206,5 +212,5 @@ public class AuthController : ControllerBase
 public record RegisterDto(string Nombre, string Email, string Password);
 public record LoginDto(string Email, string Password);
 public record MakeAdminDto(string Email);
-public record ChangePasswordDto(string CurrentPassword, string NewPassword);
+public record ChangePasswordDto(string CurrentPassword, string NewPassword, bool CerrarTodasLasSesiones = false);
 public record CrearOperadorDto(string Email, string Password, string? Nombre);
