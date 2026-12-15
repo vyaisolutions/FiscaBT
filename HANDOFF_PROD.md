@@ -158,6 +158,43 @@ detenida. Despliegues: solo Staging en estos lotes.
 Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
 detenida. Despliegues: solo Staging en estos lotes.
 
+## Lista final Lotes 1 a 30
+
+- **1. Facturas:** CRUD, IVA 16% y `por-cliente`.
+- **2. Comisiones:** MDR 3.5%, IVA comision y neto 1112.90.
+- **3. Reportes:** resumen, total por cliente y por mes.
+- **4. Antifraude:** reglas, score y decision APROBADA/REVISION/RECHAZADA.
+- **5. Conciliacion:** subir CSV, CONCILIADA/DIFERENCIA/faltantes.
+- **6. Dashboard:** 4 tarjetas, filtro por mes, Top 5 y ultimas conciliaciones.
+- **7. Deploy:** Azure Staging, Docker, variables de entorno y `/health`.
+- **8. UX/UI:** Fintech Pro navy/teal y layout 1440px.
+- **9. Cierre V1:** README final, DEPLOY y verificacion 40/40.
+- **10. Cotizaciones:** Convertir a Factura con Estado.
+- **11. Conceptos:** selector auto-llena precio/descripcion.
+- **12. Abonos:** parciales con saldo y Pagada automatica.
+- **13. Recurrentes:** Mensual y Generar siguiente mes.
+- **14. Descuentos/Notas:** Credito con Total Final.
+- **15. Agenda:** calendario por vencimiento/pagadas.
+- **16. Busqueda:** global con Ctrl+K/Ctrl+N/Ctrl+C.
+- **17. Personalizacion:** Mi Empresa y Tema guardado.
+- **18. Seguridad:** bloqueo login 5/15 y cerrar sesiones.
+- **19. Dashboard Pro:** flujo de caja, PDF, imprimir y actualizar.
+- **20. Proveedores/Gastos:** con Utilidad.
+- **21. Inventario:** stock ligado y Ajustar Stock.
+- **22. Por Pagar:** gastos pendientes y Total por Pagar.
+- **23. Bancos:** cuentas, abonos/gastos y Movimientos.
+- **24. Multi-Empresa:** selector y Agregar otra empresa.
+- **25. Notificaciones:** vencimiento 3 dias, stock y gastos.
+- **26. Adjuntos:** PDF/imagen/Excel en `uploads`.
+- **27. QR/UUID:** FolioFiscal automatico y QR en PDF/detalle.
+- **28. Comentarios:** por Cliente/Factura/Gasto, Admin borra.
+- **29. API/Webhooks:** API Keys y Webhooks solo guardados.
+- **30. Final:** boton "Probar todo" (muestra Todo OK al cargar todas las
+  paginas), mensajes de error en rojo bonito y en espanol (sin JSON feo).
+
+Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
+detenida. Despliegues: solo Staging en este cierre.
+
 ## 7. Pendiente
 
 - primer cliente real en Prod

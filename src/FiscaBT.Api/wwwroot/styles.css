@@ -27,6 +27,16 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 8px;
 h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 14px; color: var(--navy); }
 .muted { color: var(--muted); font-size: 14px; }
 .error { color: var(--danger); min-height: 18px; font-size: 14px; margin: 0; }
+#msg.visible {
+  display: block;
+  background: #FDECEC;
+  border: 1px solid #F3B7BC;
+  border-left: 5px solid var(--danger);
+  color: #8C1D18;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-weight: 600;
+}
 b, td, .stat b { font-variant-numeric: tabular-nums; }
 
 /* Login */

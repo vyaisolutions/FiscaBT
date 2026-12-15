@@ -12,7 +12,29 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error((await res.text()) || ("Error " + res.status));
   return res.status === 204 ? null : res.json();
 }
-function showMsg(t) { $("msg").textContent = t || ""; }
+function traducirError(t) {
+  const raw = String(t || "");
+  const bajas = raw.toLowerCase();
+  if (raw.trim().startsWith("{") || raw.includes("validation errors") || raw.includes("One or more")) return "Revisa los datos: falta un campo o tiene un formato incorrecto.";
+  if (bajas.includes("failed to fetch") || bajas.includes("network")) return "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+  if (raw.includes("401") || bajas.includes("unauthorized")) return "Tu sesión expiró o no tienes permiso. Vuelve a iniciar sesión.";
+  if (raw.includes("403") || bajas.includes("forbidden")) return "No tienes permiso para hacer esa acción.";
+  if (raw.includes("404")) return "No se encontró lo que buscabas.";
+  if (raw.includes("500")) return "Hubo un error en el servidor. Inténtalo de nuevo en un momento.";
+  if (/[ÃÂ]/.test(raw) && !raw.includes("á") && !raw.includes("é")) return "Ocurrió un error. Revisa los datos e inténtalo de nuevo.";
+  return raw
+    .replaceAll("The ", "El ").replaceAll(" field is required", " es obligatorio")
+    .replaceAll("Bad Request", "Datos incorrectos").replaceAll("Unauthorized", "No autorizado")
+    .replaceAll("Forbidden", "Sin permiso").replaceAll("Not Found", "No encontrado")
+    .replaceAll("Internal Server Error", "Error del servidor");
+}
+function showMsg(t) {
+  const msg = $("msg");
+  const texto = traducirError(t);
+  msg.textContent = texto || "";
+  msg.classList.toggle("visible", !!texto);
+  msg.setAttribute("role", "alert");
+}
 if (localStorage.getItem("fisca_tema") === "oscuro") document.documentElement.dataset.tema = "oscuro";
 async function logout() {
   try { await fetch("/api/Auth/logout", { method: "POST", credentials: "same-origin" }); } catch { }
@@ -163,6 +185,28 @@ $("crearOperadorBtn").addEventListener("click", async () => {
     showMsg("Operador creado: " + r.email);
     $("operadorEmail").value = ""; $("operadorPassword").value = "";
   } catch (err) { showMsg(err.message); }
+});
+
+$("probarTodoBtn").addEventListener("click", async () => {
+  const msg = $("probarTodoMsg");
+  msg.textContent = "Probando todas las páginas...";
+  const paginas = [
+    () => api("/health").catch(() => api("/api/Reportes/resumen")),
+    loadDashboard, loadReportes, loadClientes, loadFacturas, loadConciliacion,
+    loadGraficas, loadAlertas, loadCobro, loadReporteMensual,
+    loadCotizaciones, loadConceptos, loadRecurrentes, loadAgenda,
+    loadProveedores, loadGastos, loadProductos, loadCuentas, loadNotificaciones
+  ];
+  try {
+    for (const cargar of paginas) await cargar();
+    const secciones = document.querySelectorAll("#appView section, #appView .card");
+    secciones.forEach(s => { if (s.hidden) s.hidden = false; });
+    msg.textContent = "Todo OK";
+    showMsg("");
+  } catch (e) {
+    msg.textContent = "";
+    showMsg("No todo cargó bien: " + (e.message || "revisa tu conexión"));
+  }
 });
 
 $("dashboardFiltrarBtn").addEventListener("click", () => loadDashboard().catch(e => showMsg(e.message)));
@@ -494,6 +538,7 @@ async function loadCotizaciones() {
   if ($("cotizacionBuscar").value.trim()) p.set("buscar", $("cotizacionBuscar").value.trim());
   if ($("cotizacionEstado").value) p.set("estado", $("cotizacionEstado").value);
   const data = await api("/api/Cotizaciones" + (p.toString() ? "?" + p.toString() : ""));
+  if (clientes.length === 0) { try { clientes = await api("/api/Clientes"); } catch { } }
   $("cotizacionCliente").innerHTML = clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
   $("cotizacionesBody").innerHTML = data.map(c => `<tr><td>${c.folio}</td><td>${c.cliente ? c.cliente.nombre : c.clienteId}</td><td>${c.descripcion || ""}</td><td>${money(c.total)}</td><td>${c.estado}</td><td>${isOperador() ? "" : `<button type="button" onclick="convertirCotizacion(${c.id})">Convertir a Factura</button>`}</td></tr>`).join("") || `<tr><td colspan="6">Sin cotizaciones</td></tr>`;
 }
@@ -635,12 +680,10 @@ async function loadCuentas() {
 $("cuentaForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Cuentas", { method: "POST", body: JSON.stringify({ nombre: $("cuentaNombre").value, banco: $("cuentaBanco").value, saldoInicial: Number($("cuentaSaldo").value) }) }); $("cuentaForm").reset(); await loadCuentas(); } catch (err) { showMsg(err.message); } });
 
 async function loadEmpresas() {
-  const data = await api("/api/Admin/empresas");
+  let data = [];
+  try { data = await api("/api/Admin/empresas"); } catch { }
   const actual = Number(localStorage.getItem("fisca_empresa") || "1");
   $("empresaSelect").innerHTML = (data.length ? data : [{ id: 1, nombre: "FiscaBT" }]).map(e => `<option value="${e.id}" ${e.id === actual ? "selected" : ""}>${e.nombre}</option>`).join("");
-  if (isAdmin()) {
-    const extra = document.createElement("div");
-  }
 }
 $("empresaSelect").addEventListener("change", () => { localStorage.setItem("fisca_empresa", $("empresaSelect").value); location.reload(); });
 
