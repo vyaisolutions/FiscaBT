@@ -64,6 +64,28 @@ para SQLite.
 - Historial del cliente: `GET /api/Clientes/{id}/historial` con facturas, total
   facturado, total neto recibido, cantidad y última factura ("Sin facturas todavía").
 
+## Lotes 2 a 4 (solo Staging, Prod intacto)
+
+**Lote 2:** gráficas del Dashboard (ingresos y comisiones por mes, Top 3), campana
+de alertas (REVISION, clientes nuevos 7 días, score > 70), rol `Operador`
+(solo lectura del servidor y UI) y `POST /api/Auth/crear-operador` (solo Admin).
+
+**Lote 3:** `FechaVencimiento`, `EstadoCobro` (Pendiente/Pagada/Parcial) y `FechaPago`
+en Factura (SQLite con `EnsureCreated()` y parche de columnas), Dashboard con Por
+vencer/Vencidas y totales Pendiente por cobrar/Cobrado, filtro por vencimiento,
+`POST /api/Facturas/{id}/marcar-pagada` y Reporte mensual
+(`GET /api/Reportes/mensual` y exportar a Excel).
+
+**Lote 4:** Auditoría reutiliza la tabla `Auditoria` (Fecha=Cuando, Usuario=Quien,
+Accion, Detalle), que registra crear cliente, crear factura, marcar pagada, cambiar
+password y exportar; página de Auditoría solo Admin
+(`GET /api/Admin/auditoria?usuario=&fecha=`). Validaciones: RFC 12/13, email válido,
+subtotal > 0 y folio único por cliente. Admin puede "Borrar datos de prueba"
+(Demo/Prueba/Test) con confirmación; clientes reales intactos.
+
+Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
+detenida. Despliegues: solo Staging en este lote.
+
 ## 7. Pendiente
 
 - primer cliente real en Prod

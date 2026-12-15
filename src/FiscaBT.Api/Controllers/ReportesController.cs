@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using FiscaBT.Api.Data;
+using FiscaBT.Api.Servicios;
 
 namespace FiscaBT.Api.Controllers;
 
@@ -52,6 +53,70 @@ public class ReportesController : ControllerBase
             .ToListAsync();
         var result = rows.Select(x => new TotalPorMesDto(x.Anio, x.Mes, x.TotalFacturas, x.TotalFacturado)).ToList();
         return Ok(result);
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<ActionResult> Dashboard(int? anio, int? mes)
+    {
+        var facturas = await _db.Facturas
+            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha))
+            .ToListAsync();
+        var comisiones = await _db.Comisiones
+            .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
+            .ToListAsync();
+        var antifraude = await _db.Antifraude
+            .Select(a => new AntifraudeDashboard(a.FacturaId, a.Decision))
+            .ToListAsync();
+        return Ok(DashboardService.Calcular(facturas, comisiones, antifraude, anio, mes));
+    }
+
+    [HttpGet("graficas")]
+    public async Task<ActionResult> Graficas()
+    {
+        var facturas = await _db.Facturas
+            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha))
+            .ToListAsync();
+        var comisiones = await _db.Comisiones
+            .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
+            .ToListAsync();
+        return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, DateTime.UtcNow));
+    }
+
+    [HttpGet("cobro")]
+    public async Task<ActionResult> Cobro()
+    {
+        var hoy = DateTime.UtcNow.Date;
+        var en7 = hoy.AddDays(7);
+        var facturas = await _db.Facturas.Include(f => f.Cliente).OrderBy(f => f.FechaVencimiento).ToListAsync();
+        object Item(FiscaBT.Api.Models.Factura f) => new { f.Id, f.Folio, Cliente = f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.FechaVencimiento, f.EstadoCobro, f.FechaPago };
+        return Ok(new
+        {
+            TotalPendientePorCobrar = facturas.Where(f => f.EstadoCobro != "Pagada").Sum(f => f.Total),
+            TotalCobrado = facturas.Where(f => f.EstadoCobro == "Pagada").Sum(f => f.Total),
+            PorVencer = facturas.Where(f => f.FechaVencimiento != null && f.FechaVencimiento >= hoy && f.FechaVencimiento <= en7 && f.EstadoCobro != "Pagada").Select(Item).ToList(),
+            Vencidas = facturas.Where(f => f.FechaVencimiento != null && f.FechaVencimiento < hoy && f.EstadoCobro != "Pagada").Select(Item).ToList()
+        });
+    }
+
+    [HttpGet("mensual")]
+    public async Task<ActionResult> Mensual(int? anio, int? mes)
+    {
+        var year = anio ?? DateTime.UtcNow.Year;
+        var month = mes ?? DateTime.UtcNow.Month;
+        var facturas = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).ToListAsync();
+        var ids = facturas.Select(f => f.Id).ToList();
+        var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
+        return Ok(new
+        {
+            Anio = year,
+            Mes = month,
+            TotalFacturado = facturas.Sum(f => f.Total),
+            TotalIva = facturas.Sum(f => f.Iva),
+            TotalComisiones = comisiones.Sum(c => c.MontoComision),
+            TotalNeto = comisiones.Sum(c => c.NetoComercio),
+            CantidadFacturas = facturas.Count,
+            CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month)
+        });
     }
 
     [HttpGet("resumen")]

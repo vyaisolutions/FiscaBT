@@ -68,10 +68,29 @@ public class ClientesController : ControllerBase
         return cliente;
     }
 
+    private string? ValidarCliente(Cliente c)
+    {
+        var rfc = (c.Rfc ?? "").Trim();
+        if (rfc.Length != 12 && rfc.Length != 13) return "El RFC debe tener 12 o 13 caracteres";
+        try { _ = new System.Net.Mail.MailAddress(c.Email ?? ""); }
+        catch { return "El email no tiene formato válido"; }
+        if (string.IsNullOrWhiteSpace(c.Email) || !c.Email.Contains("@")) return "El email no tiene formato válido";
+        return null;
+    }
+
     [HttpPost]
     public async Task<ActionResult<Cliente>> Post(Cliente cliente)
     {
+        if (ValidarCliente(cliente) is string error) return BadRequest(error);
         _db.Clientes.Add(cliente);
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "CREAR_CLIENTE",
+            Detalle = $"Cliente {cliente.Nombre} {cliente.Rfc}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(Get), new { id = cliente.Id }, cliente);
     }
@@ -80,6 +99,7 @@ public class ClientesController : ControllerBase
     public async Task<IActionResult> Put(int id, Cliente cliente)
     {
         if (id != cliente.Id) return BadRequest();
+        if (ValidarCliente(cliente) is string error) return BadRequest(error);
         var existing = await _db.Clientes.FindAsync(id);
         if (existing == null) return NotFound();
         existing.Nombre = cliente.Nombre;

@@ -18,4 +18,7 @@ public class Factura
     public decimal Total { get; set; }
     public DateTime Fecha { get; set; } = DateTime.UtcNow;
     public string Status { get; set; } = "Pendiente";
+    public DateTime? FechaVencimiento { get; set; }
+    public string EstadoCobro { get; set; } = "Pendiente";
+    public DateTime? FechaPago { get; set; }
 }

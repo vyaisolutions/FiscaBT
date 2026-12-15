@@ -1,0 +1,7 @@
+**/bin
+**/obj
+.git
+.github
+src/FiscaBT.Tests
+*.md
+docker-compose.yml

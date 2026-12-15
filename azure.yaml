@@ -1,0 +1,8 @@
+name: fiscabt
+metadata:
+  template: azd-init@1.0
+services:
+  api:
+    project: src/FiscaBT.Api
+    language: dotnet
+    host: appservice

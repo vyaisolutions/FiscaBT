@@ -55,8 +55,69 @@ public class ExportacionesController : ControllerBase
     public async Task<IActionResult> FacturasExcel(string? buscar, DateTime? desde, DateTime? hasta, string? decision)
     {
         var filas = await ObtenerFilas(buscar, desde, hasta, decision);
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "EXPORTAR_EXCEL",
+            Detalle = $"Facturas exportadas: {filas.Count}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
         var bytes = GenerarXlsx(filas);
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"facturas-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
+    }
+
+    [HttpGet("reporte-mensual-excel")]
+    public async Task<IActionResult> ReporteMensualExcel(int? anio, int? mes)
+    {
+        var year = anio ?? DateTime.UtcNow.Year;
+        var month = mes ?? DateTime.UtcNow.Month;
+        var facturas = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).ToListAsync();
+        var ids = facturas.Select(f => f.Id).ToList();
+        var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
+        var clientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month);
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "EXPORTAR_REPORTE_MENSUAL",
+            Detalle = $"Reporte {year}-{month:00}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        var pares = new List<(string, string)>
+        {
+            ("Periodo", $"{year}-{month:00}"),
+            ("Total facturado", facturas.Sum(f => f.Total).ToString(CultureInfo.InvariantCulture)),
+            ("Total IVA", facturas.Sum(f => f.Iva).ToString(CultureInfo.InvariantCulture)),
+            ("Total comisiones", comisiones.Sum(c => c.MontoComision).ToString(CultureInfo.InvariantCulture)),
+            ("Total neto", comisiones.Sum(c => c.NetoComercio).ToString(CultureInfo.InvariantCulture)),
+            ("Cantidad de facturas", facturas.Count.ToString(CultureInfo.InvariantCulture)),
+            ("Cantidad de clientes nuevos", clientesNuevos.ToString(CultureInfo.InvariantCulture))
+        };
+        return File(GenerarXlsxPares(pares), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"reporte-{year}-{month:00}.xlsx");
+    }
+
+    private static byte[] GenerarXlsxPares(List<(string Concepto, string Valor)> pares)
+    {
+        var sb = new StringBuilder();
+        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+        sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+        sb.Append("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Concepto</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Valor</t></is></c></row>");
+        for (var i = 0; i < pares.Count; i++)
+            sb.Append($"<row r=\"{i + 2}\"><c r=\"A{i + 2}\" t=\"inlineStr\"><is><t>{SecurityElementEscape(pares[i].Concepto)}</t></is></c><c r=\"B{i + 2}\" t=\"inlineStr\"><is><t>{SecurityElementEscape(pares[i].Valor)}</t></is></c></row>");
+        sb.Append("</sheetData></worksheet>");
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+            Escribir(zip, "_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+            Escribir(zip, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Reporte\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
+            Escribir(zip, "xl/worksheets/sheet1.xml", sb.ToString());
+        }
+        return ms.ToArray();
     }
 
     [HttpGet("factura/{id}/pdf")]

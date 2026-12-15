@@ -1,33 +1,188 @@
-# FiscaBT - Sistema de Facturación
+# FiscaBT — V1 Demo Seguro
 
-Sistema web para gestionar clientes, facturas y reportes con roles de usuario.
+FiscaBT es un sistema web de demostración para gestionar clientes, emitir facturas,
+calcular comisiones, evaluar riesgo antifraude, conciliar archivos externos y ver
+reportes en un dashboard. Es una **V1 Demo Seguro**: sirve para validar el flujo
+completo sin operar dinero real.
 
-## Stack
-- .NET 8 / C#
-- Entity Framework Core
-- JWT para autenticación
-- HTML + CSS + JavaScript para el frontend
+## Arquitectura
 
-## Como correrlo
-dotnet run
+| Capa | Tecnología |
+|---|---|
+| API | .NET 8 / C# con ASP.NET Core |
+| Datos | Entity Framework Core + SQL Server |
+| Auth | JWT en cookie HttpOnly, roles Usuario y Admin |
+| Frontend | HTML + CSS + JavaScript sin frameworks, en `src/FiscaBT.Api/wwwroot/` |
+| Tests | xUnit en `src/FiscaBT.Tests/` |
 
-Frontend: http://localhost:5111/
-Swagger: http://localhost:5111/swagger
+Límites explícitos de esta V1:
 
-## Usuarios de prueba
-Admin - admin@test.com - Admin123!
-Usuario - prueba@test.com - Prueba123!
+- Sin PAN real: nunca se captura, procesa ni guarda número de tarjeta.
+- Sin ISO 8583 en vivo: no hay mensajería financiera conectada.
+- Sin PROSA live ni ningún procesador de pagos real: comisiones, antifraude y
+  conciliación son motores internos de demo sobre datos propios.
 
-## Endpoints
-POST /api/Auth/register - Registro
-POST /api/Auth/login - Login, regresa JWT
-POST /api/Auth/make-admin - Hacer Admin
-GET /api/Clientes - Listar clientes
-POST /api/Facturas - Crear factura, calcula IVA 16% y Total
-DELETE /api/Facturas/id - Solo Admin
-GET /api/Reportes/total-por-cliente
-GET /api/Reportes/total-por-mes?anio=2026
-GET /api/Reportes/resumen
+Flujo general: el usuario entra con su cuenta, la API emite la cookie de sesión,
+y desde el frontend puede operar clientes, facturas, comisiones, antifraude,
+conciliación y reportes. Los borrados y acciones Admin se validan siempre en el
+servidor con `[Authorize(Roles = "Admin")]`.
 
-## Frontend
-En src/FiscaBT.Api/wwwroot/ - Login, Dashboard con reportes, Clientes y Facturas con calculo de IVA en vivo.
+## Fases
+
+### Fase 0.5 — Hardening Auth
+
+- Token JWT en cookie `fisca_auth`: HttpOnly, SameSite=Lax, Secure. El frontend ya
+  no guarda el token en localStorage.
+- Rate limit en `POST /api/Auth/login`: 5 intentos fallidos bloquean la cuenta/IP
+  durante 15 minutos, con respuesta `429`.
+- Password policy al registrar: mínimo 8 caracteres, una mayúscula, un número y
+  bloqueo de 20 contraseñas comunes o filtradas (`123456`, `Admin123!`, `password`, etc.).
+- `POST /api/Auth/logout` invalida el token en el servidor, porque guarda su JTI
+  como revocado, y borra la cookie.
+- Secretos solo por variables de entorno. Nada hardcodeado en `appsettings.json`.
+- Tabla `Auditoria`: quién hizo qué y cuándo en login, logout, register, make-admin,
+  antifraude y conciliación.
+
+### Fase 1 — Motor de Facturas
+
+Clientes y facturas con IVA calculado en el servidor:
+`Iva = Subtotal * 0.16` y `Total = Subtotal + Iva`, con redondeo comercial a 2 decimales.
+
+Ejemplo real: subtotal $1,000.00, IVA $160.00, **total $1,160.00**.
+
+Endpoints principales: `GET/POST /api/Clientes`, `GET/PUT/DELETE /api/Clientes/{id}`,
+`GET/POST /api/Facturas`, `GET/PUT/DELETE /api/Facturas/{id}` y
+`GET /api/Facturas/por-cliente/{clienteId}`. El DELETE es solo Admin.
+
+### Fase 2 — Motor de Comisiones
+
+Sobre el total de la factura aplica MDR 3.5%, IVA 16% sobre la comisión y neto al comercio:
+
+- `POST /api/Comisiones/calcular` con `{ "facturaId": 1 }`
+- `GET /api/Comisiones/por-factura/{id}`
+
+Ejemplo real ya verificado en el demo:
+
+| Concepto | Cálculo | Monto |
+|---|---|---|
+| Total factura | 1000 × 1.16 | $1,160.00 |
+| Comisión MDR 3.5% | 1160 × 0.035 | $40.60 |
+| IVA comisión | 40.60 × 0.16 | $6.50 |
+| Neto al comercio | 1160 − 40.60 − 6.50 | **$1,112.90** |
+
+En el frontend, el detalle de cada factura muestra esta comisión en `#comisionDetalle`.
+Si la factura aún no tiene comisión, muestra el botón **Calcular Comisión**.
+
+### Fase 3 — Reportes
+
+- `GET /api/Reportes/resumen`
+- `GET /api/Reportes/total-por-cliente`, ordenado por facturado descendente
+- `GET /api/Reportes/total-por-mes?anio=2026`, y sin `anio` usa el año actual
+
+Las agrupaciones se hacen con EF Core y `GroupBy` en el servidor.
+
+### Fase 4 — Motor Antifraude
+
+Evalúa una factura ya creada y guarda score, reglas disparadas, decisión y fecha en
+la tabla `Antifraude`, además de registrar el evento en `Auditoria`.
+
+- `POST /api/Antifraude/evaluar` con `{ "facturaId": 1 }`
+- `GET /api/Antifraude/por-factura/{id}`
+
+| Regla | Condición | Puntos |
+|---|---|---|
+| Monto alto | Total > 50000 | +40 |
+| Cliente nuevo | Creado hace menos de 7 días | +20 |
+| Velocidad | Más de 3 facturas del cliente en 1 hora | +30 |
+| Folio duplicado | Mismo folio y mismo cliente | +50 y bloquea |
+| Monto redondo sospechoso | Total exacto 10000, 50000 o 100000 | +10 |
+
+Decisión: score >= 70 es `RECHAZADA`, de 40 a 69 es `REVISION` y menor a 40 es `APROBADA`.
+Un folio duplicado bloquea la factura y su decisión es `RECHAZADA`.
+
+Ejemplo real ya verificado: la factura F-002 dio **score 20 por Cliente nuevo** y
+decisión **APROBADA**. En el frontend, el detalle muestra la caja Antifraude en verde,
+amarillo o rojo según la decisión, con botón **Evaluar Antifraude** si aún no existe.
+
+### Fase 5 — Conciliación
+
+Compara un CSV externo contra las facturas del sistema y guarda cada resultado con
+estado, diferencia y fecha en la tabla `Conciliacion`. Cada subida reemplaza el
+reporte anterior y queda registrada en `Auditoria`.
+
+- `POST /api/Conciliacion/subir-archivo` con el CSV en `multipart/form-data`
+- `GET /api/Conciliacion/reporte`
+
+```csv
+folio,total,fecha,referencia
+F-002,1160.00,2026-12-15,REF123
+```
+
+| Estado | Significado |
+|---|---|
+| `CONCILIADA` | Existe y el total coincide, con diferencia hasta 0.01 por redondeo |
+| `DIFERENCIA MONTO` | Existe, pero el total difiere en más de 0.01 y se guarda la diferencia |
+| `FALTANTE EN SISTEMA` | Viene en el CSV, pero no hay factura con ese folio |
+| `FALTANTE EN ARCHIVO` | Hay factura en el sistema, pero no viene en el CSV |
+
+Ejemplo real ya verificado: **F-002 quedó `CONCILIADA`** con sistema 1160.00 y
+archivo 1160.00. En el frontend, la sección **Conciliación** permite subir el CSV y
+muestra la tabla en verde, rojo o amarillo según el estado.
+
+### Fase 6 — Dashboard + Reportes PRO
+
+En la parte superior del frontend hay un Dashboard con filtro por mes y 4 tarjetas:
+Total Facturado, Total Comisiones, Total Neto y Total Antifraude Rechazadas.
+Abajo muestra el Top 5 de clientes por facturado y las últimas 5 conciliaciones.
+
+Se alimenta de `GET /api/Reportes/dashboard?anio=2026&mes=12`, que agrega en el
+servidor los datos de facturas, comisiones y antifraude sin tocar esos motores, y de
+`GET /api/Conciliacion/reporte`. Sin filtro de mes muestra todos los datos.
+
+Ejemplo real ya verificado: facturado **$1,160.00**, comisiones **$40.60** y
+neto **$1,112.90**.
+
+## Cómo correrlo
+
+Define los secretos como variables de entorno (PowerShell):
+
+```powershell
+$env:ConnectionStrings__Default = "Server=localhost,1433;Database=FiscaBT;User Id=sa;Password=TU_PASSWORD;TrustServerCertificate=True"
+$env:Jwt__Key = "TU_SECRETO_DE_AL_MENOS_32_CARACTERES"
+dotnet run --project src\FiscaBT.Api --launch-profile http
+```
+
+- Frontend: http://localhost:5111/
+- Swagger: http://localhost:5111/swagger
+
+Usuario demo sembrado solo si no hay usuarios: `admin@test.com` / `Admin123!` con
+rol Admin. Esa contraseña es solo del seed demo y no se acepta al registrar cuentas nuevas.
+
+Para subir a staging, sigue los pasos de [DEPLOY.md](DEPLOY.md).
+
+## Tests
+
+```powershell
+dotnet test
+```
+
+Resultado actual: **40 de 40 tests en verde**. Cubren MDR 0.035, IVA 16% de facturas
+e IVA de comisión, redondeo a 2 decimales, password policy, bloqueo de login tras
+5 intentos, cada regla antifraude con sus 3 umbrales, conciliación exacta, con
+diferencia, faltantes y redondeo de 0.01, y los totales del Dashboard con filtro
+por mes y Top 5.
+
+Verificación de cierre de la V1: `dotnet build` con 0 errores y 0 warnings, y la API
+respondiendo en http://localhost:5111/ con los secretos cargados solo por entorno.
+
+## V2 Producción — Pendiente
+
+Esto **no** está implementado en la V1 y requiere diseño, certificación y acuerdos
+con terceros antes de escribir código:
+
+- ISO 8583 en vivo contra un switch o procesador autorizado.
+- Integración con EGLOBAL o el adquirente que corresponda.
+- SPEI para dispersión y liquidación al comercio.
+- PCI DSS: alcance, tokenización, bóveda de llaves, auditoría y evidencia de cumplimiento.
+- Endurecimiento extra: HTTPS obligatorio con certificado válido, secretos en un
+  gestor dedicado, respaldos, monitoreo y plan de respuesta a incidentes.

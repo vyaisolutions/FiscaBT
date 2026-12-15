@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const money = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let usuarioActual = null;
 const isAdmin = () => usuarioActual?.rol === "Admin";
+const isOperador = () => usuarioActual?.rol === "Operador";
 let clientes = [];
 
 async function api(path, options = {}) {
@@ -81,7 +82,16 @@ async function initApp() {
   $("adminTools").style.display = isAdmin() ? "flex" : "none";
   $("adminTools").hidden = !isAdmin();
   $("backupDbBtn").hidden = !isAdmin();
-  await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadConciliacion()]);
+  if (isOperador()) {
+    $("changePasswordBtn").hidden = true;
+    $("exportarExcelBtn").hidden = true;
+    $("descargarPdfBtn").hidden = true;
+    $("clienteForm").hidden = true;
+    $("facturaForm").hidden = true;
+  }
+  $("auditoriaBtn").hidden = !isAdmin();
+  $("borrarPruebaBtn").hidden = !isAdmin();
+  await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadReporteMensual()]);
 }
 
 async function loadDashboard() {
@@ -91,6 +101,7 @@ async function loadDashboard() {
   const d = await api("/api/Reportes/dashboard" + query);
   $("dashboardCards").innerHTML = [["Total Facturado", money(d.totalFacturado)], ["Total Comisiones", money(d.totalComisiones)], ["Total Neto", money(d.totalNeto)], ["Antifraude Rechazadas", d.totalAntifraudeRechazadas]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   $("topClientesBody").innerHTML = d.topClientes.map(c => `<tr><td>${c.cliente}</td><td>${c.totalFacturas}</td><td>${money(c.totalFacturado)}</td></tr>`).join("") || `<tr><td colspan="3">Sin datos</td></tr>`;
+  $("topClientesCards").innerHTML = d.topClientes.slice(0, 3).map((c, i) => `<div class="stat"><span>Top ${i + 1} · ${c.cliente}</span><b>${money(c.totalFacturado)}</b></div>`).join("");
   const conc = await api("/api/Conciliacion/reporte");
   const ultimas = conc.slice(-5).reverse();
   $("ultimasConciliacionesBody").innerHTML = ultimas.map(c => {
@@ -98,6 +109,55 @@ async function loadDashboard() {
     return `<tr class="${clase}"><td>${c.folio}</td><td>${money(c.diferencia)}</td><td>${c.estado}</td></tr>`;
   }).join("") || `<tr><td colspan="3">Sin conciliaciones</td></tr>`;
 }
+function dibujarGrafica(canvasId, datos, campo, color) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(...datos.map(d => Number(d[campo] || 0)), 1);
+  const base = h - 42, altoMax = h - 70;
+  const ancho = Math.floor((w - 40) / Math.max(datos.length, 1));
+  ctx.font = "11px Inter, sans-serif";
+  datos.forEach((d, i) => {
+    const valor = Number(d[campo] || 0);
+    const alto = Math.max(2, (valor / max) * altoMax);
+    const x = 20 + i * ancho + 8;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, base - alto, ancho - 16, alto);
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(String(d.mes).padStart(2, "0") + "/" + d.anio, x, h - 22);
+    ctx.fillText(money(valor), x, base - alto - 6);
+  });
+  ctx.strokeStyle = "#DFE6F2";
+  ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
+}
+
+async function loadGraficas() {
+  const datos = await api("/api/Reportes/graficas");
+  dibujarGrafica("graficaIngresos", datos, "ingresos", "#0F2040");
+  dibujarGrafica("graficaComisiones", datos, "comisiones", "#00C2A8");
+}
+
+async function loadAlertas() {
+  const data = await api("/api/Notificaciones/alertas");
+  $("alertasCount").textContent = data.total;
+  $("alertasLista").innerHTML = data.alertas.map(a => `<div>${a.mensaje}</div>`).join("") || "<div>Sin alertas</div>";
+}
+$("alertasBtn").addEventListener("click", async () => {
+  const panel = $("alertasPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) { try { await loadAlertas(); } catch (e) { showMsg(e.message); } }
+});
+
+$("crearOperadorBtn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/Auth/crear-operador", { method: "POST", body: JSON.stringify({ email: $("operadorEmail").value, password: $("operadorPassword").value, nombre: "" }) });
+    showMsg("Operador creado: " + r.email);
+    $("operadorEmail").value = ""; $("operadorPassword").value = "";
+  } catch (err) { showMsg(err.message); }
+});
+
 $("dashboardFiltrarBtn").addEventListener("click", () => loadDashboard().catch(e => showMsg(e.message)));
 $("dashboardLimpiarBtn").addEventListener("click", () => { $("dashboardMes").value = ""; loadDashboard().catch(e => showMsg(e.message)); });
 
@@ -118,7 +178,7 @@ async function loadClientes() {
   const buscar = $("clienteBuscar").value.trim();
   const visibles = await api("/api/Clientes" + (buscar ? "?buscar=" + encodeURIComponent(buscar) : ""));
   if (!buscar) clientes = visibles;
-  $("clientesBody").innerHTML = visibles.map(c => `<tr><td>${c.id}</td><td>${c.nombre}</td><td>${c.rfc}</td><td>${c.email}</td><td><button type="button" onclick="verCliente(${c.id})">Ver detalle</button> <button type="button" onclick="editarCliente(${c.id})">Editar</button> ${isAdmin() ? `<button type="button" class="danger" onclick="borrarCliente(${c.id})">Borrar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5">Sin resultados</td></tr>`;
+  $("clientesBody").innerHTML = visibles.map(c => `<tr><td>${c.id}</td><td>${c.nombre}</td><td>${c.rfc}</td><td>${c.email}</td><td><button type="button" onclick="verCliente(${c.id})">Ver detalle</button> ${isOperador() ? "" : `<button type="button" onclick="editarCliente(${c.id})">Editar</button>`} ${isAdmin() ? `<button type="button" class="danger" onclick="borrarCliente(${c.id})">Borrar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5">Sin resultados</td></tr>`;
   $("facturaCliente").innerHTML = clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
 }
 $("clienteBuscarBtn").addEventListener("click", () => loadClientes().catch(e => showMsg(e.message)));
@@ -160,6 +220,7 @@ function facturaQuery() {
   if ($("facturaDesde").value) params.set("desde", $("facturaDesde").value);
   if ($("facturaHasta").value) params.set("hasta", $("facturaHasta").value);
   if ($("facturaDecision").value) params.set("decision", $("facturaDecision").value);
+  if ($("facturaVencimientoFiltro").value) params.set("vencimiento", $("facturaVencimientoFiltro").value);
   const q = params.toString();
   return q ? "?" + q : "";
 }
@@ -171,7 +232,8 @@ async function loadFacturas() {
 $("facturaFiltrarBtn").addEventListener("click", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaBuscar").addEventListener("input", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaDecision").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
-$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaDecision").value = ""; loadFacturas().catch(e => showMsg(e.message)); });
+$("facturaVencimientoFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
+$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaDecision").value = ""; $("facturaVencimientoFiltro").value = ""; loadFacturas().catch(e => showMsg(e.message)); });
 
 async function descargarArchivo(url, nombre) {
   const res = await fetch(url, { credentials: "same-origin" });
@@ -187,6 +249,64 @@ $("exportarExcelBtn").addEventListener("click", async () => {
   try { await descargarArchivo("/api/Exportaciones/facturas-excel" + facturaQuery(), "facturas.xlsx"); }
   catch (e) { showMsg(e.message); }
 });
+$("marcarPagadaBtn").addEventListener("click", async () => {
+  const id = $("marcarPagadaBtn").dataset.facturaId;
+  if (!id) return;
+  try {
+    await api("/api/Facturas/" + id + "/marcar-pagada", { method: "POST", body: "{}" });
+    showMsg("Factura marcada como Pagada");
+    await Promise.all([loadFacturas(), loadCobro(), loadDashboard()]);
+    verFactura(Number(id));
+  } catch (e) { showMsg(e.message); }
+});
+
+async function loadCobro() {
+  const d = await api("/api/Reportes/cobro");
+  $("cobroCards").innerHTML = [["Total Pendiente por cobrar", money(d.totalPendientePorCobrar)], ["Total Cobrado", money(d.totalCobrado)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  const fila = x => `<tr><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td></tr>`;
+  $("porVencerBody").innerHTML = d.porVencer.map(fila).join("") || `<tr><td colspan="4">Sin facturas por vencer</td></tr>`;
+  $("vencidasBody").innerHTML = d.vencidas.map(fila).join("") || `<tr><td colspan="4">Sin facturas vencidas</td></tr>`;
+}
+
+async function loadReporteMensual() {
+  const hoy = new Date();
+  const mes = Number($("reporteMes").value || (hoy.getMonth() + 1));
+  const anio = Number($("reporteAnio").value || hoy.getFullYear());
+  const d = await api(`/api/Reportes/mensual?anio=${anio}&mes=${mes}`);
+  $("reporteMensualCards").innerHTML = [["Total facturado", money(d.totalFacturado)], ["Total IVA", money(d.totalIva)], ["Total comisiones", money(d.totalComisiones)], ["Total neto", money(d.totalNeto)], ["Facturas", d.cantidadFacturas], ["Clientes nuevos", d.cantidadClientesNuevos]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+}
+$("reporteVerBtn").addEventListener("click", () => loadReporteMensual().catch(e => showMsg(e.message)));
+$("reporteExcelBtn").addEventListener("click", async () => {
+  const hoy = new Date();
+  const mes = Number($("reporteMes").value || (hoy.getMonth() + 1));
+  const anio = Number($("reporteAnio").value || hoy.getFullYear());
+  try { await descargarArchivo(`/api/Exportaciones/reporte-mensual-excel?anio=${anio}&mes=${mes}`, "reporte-mensual.xlsx"); }
+  catch (e) { showMsg(e.message); }
+});
+
+async function loadAuditoria() {
+  const params = new URLSearchParams();
+  if ($("auditoriaUsuario").value.trim()) params.set("usuario", $("auditoriaUsuario").value.trim());
+  if ($("auditoriaFecha").value) params.set("fecha", $("auditoriaFecha").value);
+  const q = params.toString();
+  const rows = await api("/api/Admin/auditoria" + (q ? "?" + q : ""));
+  $("auditoriaBody").innerHTML = rows.map(a => `<tr><td>${String(a.fecha).slice(0, 19).replace("T", " ")}</td><td>${a.usuario}</td><td>${a.accion}</td><td>${a.detalle}</td></tr>`).join("") || `<tr><td colspan="4">Sin registros</td></tr>`;
+}
+$("auditoriaBtn").addEventListener("click", async () => {
+  const panel = $("auditoriaPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
+});
+$("auditoriaBuscarBtn").addEventListener("click", () => loadAuditoria().catch(e => showMsg(e.message)));
+$("borrarPruebaBtn").addEventListener("click", async () => {
+  if (!confirm("¿Estás seguro?")) return;
+  try {
+    const r = await api("/api/Admin/borrar-datos-prueba", { method: "POST", body: "{}" });
+    showMsg(`Datos de prueba borrados: ${r.clientesBorrados} clientes, ${r.facturasBorradas} facturas`);
+    await Promise.all([loadClientes(), loadFacturas(), loadReportes(), loadDashboard(), loadCobro()]);
+  } catch (e) { showMsg(e.message); }
+});
+
 $("descargarPdfBtn").addEventListener("click", async () => {
   const id = $("descargarPdfBtn").dataset.facturaId;
   if (!id) return;
@@ -197,7 +317,7 @@ function calcFactura() { const s = Number($("facturaSubtotal").value || 0); $("f
 $("facturaSubtotal").addEventListener("input", calcFactura);
 $("facturaForm").addEventListener("submit", async e => {
   e.preventDefault();
-  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value) }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes()]); showMsg(""); }
+  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value), fechaVencimiento: $("facturaVencimiento").value || null, estadoCobro: $("facturaEstadoCobro").value }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes(), loadCobro()]); showMsg(""); }
   catch (err) { showMsg(err.message); }
 });
 
@@ -211,6 +331,8 @@ window.verFactura = async id => {
     $("facturaDetalle").textContent = JSON.stringify(f, null, 2);
     $("descargarPdfBtn").hidden = false;
     $("descargarPdfBtn").dataset.facturaId = id;
+    $("marcarPagadaBtn").hidden = isOperador();
+    $("marcarPagadaBtn").dataset.facturaId = id;
     cargarComision(id);
     cargarAntifraude(id);
   } catch (e) { showMsg(e.message); }

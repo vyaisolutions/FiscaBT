@@ -28,11 +28,32 @@
       <span id="adminTools" class="row" hidden>
         <input id="makeAdminEmail" type="email" placeholder="email para hacer Admin">
         <button id="makeAdminBtn" type="button">Hacer Admin</button>
+        <input id="operadorEmail" type="email" placeholder="email operador">
+        <input id="operadorPassword" type="password" placeholder="password operador">
+        <button id="crearOperadorBtn" type="button">Crear Operador</button>
       </span>
       <button id="changePasswordBtn" type="button">Cambiar password</button>
+      <button id="alertasBtn" type="button">🔔 <span id="alertasCount">0</span></button>
+      <button id="auditoriaBtn" type="button" hidden>Auditoría</button>
+      <button id="borrarPruebaBtn" type="button" class="danger" hidden>Borrar datos de prueba</button>
       <button id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
+
+  <div id="alertasPanel" class="card" hidden>
+    <h2>Alertas</h2>
+    <div id="alertasLista"></div>
+  </div>
+
+  <div id="auditoriaPanel" class="card" hidden>
+    <h2>Auditoría</h2>
+    <div class="row wrap">
+      <input id="auditoriaUsuario" placeholder="Buscar por usuario">
+      <input id="auditoriaFecha" type="date">
+      <button id="auditoriaBuscarBtn" type="button">Buscar</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody id="auditoriaBody"></tbody></table></div>
+  </div>
 
   <section>
     <h2>Dashboard</h2>
@@ -43,6 +64,11 @@
       <button id="backupDbBtn" type="button" class="danger" hidden>Descargar respaldo</button>
     </div>
     <div id="dashboardCards" class="cards"></div>
+    <div id="topClientesCards" class="cards"></div>
+    <div class="grid2">
+      <div class="card"><h2>Ingresos por mes (últimos 6 meses)</h2><canvas id="graficaIngresos" width="520" height="260"></canvas></div>
+      <div class="card"><h2>Comisiones por mes</h2><canvas id="graficaComisiones" width="520" height="260"></canvas></div>
+    </div>
   </section>
 
   <section class="grid2">
@@ -54,6 +80,25 @@
       <h2>Últimas 5 conciliaciones</h2>
       <div class="table-wrap"><table><thead><tr><th>Folio</th><th>Diferencia</th><th>Estado</th></tr></thead><tbody id="ultimasConciliacionesBody"></tbody></table></div>
     </div>
+  </section>
+
+  <section>
+    <div id="cobroCards" class="cards"></div>
+    <div class="grid2">
+      <div class="card"><h2>Facturas por vencer en 7 días</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Vence</th><th>Total</th></tr></thead><tbody id="porVencerBody"></tbody></table></div></div>
+      <div class="card"><h2>Facturas vencidas</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Venció</th><th>Total</th></tr></thead><tbody id="vencidasBody"></tbody></table></div></div>
+    </div>
+  </section>
+
+  <section class="card" id="reporteMensualSection">
+    <h2>Reportes</h2>
+    <div class="row wrap">
+      <input id="reporteMes" type="number" min="1" max="12" placeholder="Mes">
+      <input id="reporteAnio" type="number" placeholder="Año">
+      <button id="reporteVerBtn" type="button">Ver reporte</button>
+      <button id="reporteExcelBtn" type="button" class="primary">Exportar Reporte a Excel</button>
+    </div>
+    <div id="reporteMensualCards" class="cards"></div>
   </section>
 
   <section>
@@ -99,6 +144,8 @@
       <input id="facturaFolio" placeholder="Folio, ej. F-001" required>
       <input id="facturaSubtotal" type="number" step="0.01" min="0.01" placeholder="Subtotal" required>
       <span id="facturaCalc" class="muted">IVA: $0.00 · Total: $0.00</span>
+      <input id="facturaVencimiento" type="date" title="Fecha de vencimiento">
+      <select id="facturaEstadoCobro"><option value="Pendiente">Pendiente</option><option value="Pagada">Pagada</option><option value="Parcial">Parcial</option></select>
       <button type="submit" class="primary">Crear factura</button>
     </form>
     <div class="row wrap">
@@ -106,6 +153,7 @@
       <input id="facturaDesde" type="date">
       <input id="facturaHasta" type="date">
       <select id="facturaDecision"><option value="">Toda decisión</option><option value="APROBADA">APROBADA</option><option value="REVISION">REVISION</option><option value="RECHAZADA">RECHAZADA</option></select>
+      <select id="facturaVencimientoFiltro"><option value="">Todo vencimiento</option><option value="VENCIDAS">Vencidas</option><option value="POR_VENCER">Por vencer</option><option value="VIGENTES">Vigentes</option></select>
       <button id="facturaFiltrarBtn" type="button">Filtrar</button>
       <button id="facturaLimpiarBtn" type="button">Limpiar</button>
       <button id="exportarExcelBtn" type="button" class="primary">Exportar a Excel</button>
@@ -113,6 +161,7 @@
     <div class="table-wrap"><table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table></div>
     <pre id="facturaDetalle" class="detalle" hidden></pre>
     <button id="descargarPdfBtn" type="button" hidden>Descargar PDF</button>
+    <button id="marcarPagadaBtn" type="button" hidden>Marcar como Pagada</button>
     <div id="comisionDetalle" class="detalle" hidden></div>
     <div id="antifraudeDetalle" class="detalle" hidden></div>
   </section>

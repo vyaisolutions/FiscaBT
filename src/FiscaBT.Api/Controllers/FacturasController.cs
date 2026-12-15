@@ -15,7 +15,7 @@ public class FacturasController : ControllerBase
     public FacturasController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision)
+    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento)
     {
         var q = _db.Facturas.Include(f => f.Cliente).AsQueryable();
         if (!string.IsNullOrWhiteSpace(buscar))
@@ -32,6 +32,18 @@ public class FacturasController : ControllerBase
             var d = decision.Trim().ToUpperInvariant();
             q = q.Where(f => _db.Antifraude.Any(a => a.FacturaId == f.Id && a.Decision == d));
         }
+        if (!string.IsNullOrWhiteSpace(vencimiento))
+        {
+            var hoy = DateTime.UtcNow.Date;
+            var en7 = hoy.AddDays(7);
+            q = vencimiento.Trim().ToUpperInvariant() switch
+            {
+                "VENCIDAS" => q.Where(f => f.FechaVencimiento != null && f.FechaVencimiento < hoy && f.EstadoCobro != "Pagada"),
+                "POR_VENCER" => q.Where(f => f.FechaVencimiento != null && f.FechaVencimiento >= hoy && f.FechaVencimiento <= en7 && f.EstadoCobro != "Pagada"),
+                "VIGENTES" => q.Where(f => f.FechaVencimiento == null || f.FechaVencimiento > en7 || f.EstadoCobro == "Pagada"),
+                _ => q
+            };
+        }
         return await q.OrderByDescending(f => f.Fecha).ToListAsync();
     }
 
@@ -47,8 +59,19 @@ public class FacturasController : ControllerBase
             return BadRequest("El Subtotal debe ser mayor a 0");
         if (!await _db.Clientes.AnyAsync(c => c.Id == factura.ClienteId))
             return BadRequest("El ClienteId no existe");
+        if (await _db.Facturas.AnyAsync(f => f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
+            return BadRequest("Ese folio ya existe para este cliente");
+        if (string.IsNullOrWhiteSpace(factura.EstadoCobro)) factura.EstadoCobro = "Pendiente";
         (factura.Iva, factura.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(factura.Subtotal);
         _db.Facturas.Add(factura);
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "CREAR_FACTURA",
+            Detalle = $"Factura {factura.Folio} Cliente {factura.ClienteId}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(Get), new { id = factura.Id }, factura);
     }
@@ -72,7 +95,12 @@ public class FacturasController : ControllerBase
             return BadRequest("El ClienteId no existe");
         var existing = await _db.Facturas.FindAsync(id);
         if (existing == null) return NotFound();
+        if (await _db.Facturas.AnyAsync(f => f.Id != id && f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
+            return BadRequest("Ese folio ya existe para este cliente");
         existing.ClienteId = factura.ClienteId;
+        existing.FechaVencimiento = factura.FechaVencimiento;
+        existing.EstadoCobro = string.IsNullOrWhiteSpace(factura.EstadoCobro) ? existing.EstadoCobro : factura.EstadoCobro;
+        existing.FechaPago = factura.FechaPago;
         existing.Folio = factura.Folio;
         existing.Subtotal = factura.Subtotal;
         existing.Fecha = factura.Fecha;
@@ -80,6 +108,26 @@ public class FacturasController : ControllerBase
         (existing.Iva, existing.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(existing.Subtotal);
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    [HttpPost("{id}/marcar-pagada")]
+    public async Task<IActionResult> MarcarPagada(int id)
+    {
+        var f = await _db.Facturas.FindAsync(id);
+        if (f == null) return NotFound();
+        f.EstadoCobro = "Pagada";
+        f.Status = "Pagada";
+        f.FechaPago = DateTime.UtcNow;
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "MARCAR_PAGADA",
+            Detalle = $"Factura {f.Folio}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return Ok(f);
     }
 
     [HttpDelete("{id}")]

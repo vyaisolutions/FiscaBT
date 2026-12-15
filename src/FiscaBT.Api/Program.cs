@@ -1,17 +1,53 @@
+using FiscaBT.Api.Controllers;
 using FiscaBT.Api.Data;
 using FiscaBT.Api.Models;
+using FiscaBT.Api.Servicios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.IdentityModel.Tokens.Jwt;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Secretos SOLO por variables de entorno, nunca hardcodeados. En Azure/Staging:
+//   ConnectionString__FiscaDb   Jwt__Secret   Jwt__Issuer   Jwt__Audience
+// En local se siguen aceptando ConnectionStrings__Default y Jwt__Key.
+var connectionString = builder.Configuration["ConnectionString:FiscaDb"]
+    ?? builder.Configuration.GetConnectionString("FiscaDb")
+    ?? builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Falta ConnectionString__FiscaDb en variables de entorno");
+var jwtKey = builder.Configuration["Jwt:Secret"] ?? builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException("Falta Jwt__Secret (mínimo 32 caracteres) en variables de entorno");
+
+var usarSqlite = connectionString.TrimStart().StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase);
 builder.Services.AddDbContext<FiscaDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+    _ = usarSqlite ? options.UseSqlite(connectionString) : options.UseSqlServer(connectionString));
+
+// Normaliza nombres para el código que ya lee Jwt:Key / Default sin tocarlo
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["Jwt:Key"] = jwtKey,
+    ["ConnectionStrings:Default"] = connectionString
+});
 
 builder.Services.AddControllers();
+builder.Services.AddSingleton<LoginRateLimiter>();
 
-// JWT Auth - ESTO TE FALTABA
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+// CORS: frontend local y cualquier subdominio de Azure App Service
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FiscaCors", policy => policy
+        .SetIsOriginAllowed(origin =>
+            !string.IsNullOrEmpty(origin) && Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+            (uri.Host == "localhost" || uri.Host.EndsWith(".azurewebsites.net", StringComparison.OrdinalIgnoreCase) ||
+             corsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)))
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials());
+});
+
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer(options =>
     {
@@ -24,6 +60,27 @@ builder.Services.AddAuthentication("Bearer")
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey))
+        };
+        options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.TryGetValue(AuthController.CookieNombre, out var cookie))
+                    context.Token = cookie;
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var jti = context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+                if (jti == null) return;
+                try
+                {
+                    var db = context.HttpContext.RequestServices.GetRequiredService<FiscaDbContext>();
+                    if (await db.TokensRevocados.AnyAsync(t => t.Jti == jti))
+                        context.Fail("Token revocado");
+                }
+                catch { /* Si la tabla aún no existe, no tumbar el demo */ }
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -58,18 +115,37 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Seed: si no hay usuarios, crea el admin por defecto
+// En Staging, las migraciones se aplican solas al arrancar
 try
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<FiscaDbContext>();
+    if (usarSqlite)
+    {
+        await db.Database.EnsureCreatedAsync();
+        foreach (var alter in new[]
+        {
+            "ALTER TABLE Facturas ADD COLUMN FechaVencimiento TEXT NULL",
+            "ALTER TABLE Facturas ADD COLUMN EstadoCobro TEXT NOT NULL DEFAULT 'Pendiente'",
+            "ALTER TABLE Facturas ADD COLUMN FechaPago TEXT NULL"
+        })
+        {
+            try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }
+        }
+    }
+    else if (app.Environment.IsStaging())
+        await db.Database.MigrateAsync();
     if (!await db.Usuarios.AnyAsync())
     {
+        var seedPassword = builder.Configuration["ADMIN_PASSWORD"]
+            ?? builder.Configuration["Seed:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(seedPassword))
+            seedPassword = "Admin123!";
         db.Usuarios.Add(new Usuario
         {
             Nombre = "Admin",
             Email = "admin@test.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(seedPassword),
             Rol = "Admin"
         });
         await db.SaveChangesAsync();
@@ -83,16 +159,46 @@ catch (Exception ex)
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseCors("FiscaCors");
+
 app.UseHttpsRedirection();
 
 app.UseAuthentication(); // <- ESTO TAMBIEN TE FALTABA
 app.UseAuthorization();
+
+// Operador solo lectura: puede ver, pero no crear, editar, borrar, exportar ni cambiar password
+app.Use(async (context, next) =>
+{
+    if (context.User.IsInRole("Operador"))
+    {
+        var path = context.Request.Path.Value ?? "";
+        var esLectura = HttpMethods.IsGet(context.Request.Method);
+        var bloqueado =
+            path.StartsWith("/api/Exportaciones", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("/api/Auth/change-password", StringComparison.OrdinalIgnoreCase) ||
+            (!esLectura && (path.StartsWith("/api/Clientes", StringComparison.OrdinalIgnoreCase) ||
+                            path.StartsWith("/api/Facturas", StringComparison.OrdinalIgnoreCase) ||
+                            path.StartsWith("/api/Comisiones", StringComparison.OrdinalIgnoreCase) ||
+                            path.StartsWith("/api/Antifraude", StringComparison.OrdinalIgnoreCase) ||
+                            path.StartsWith("/api/Conciliacion", StringComparison.OrdinalIgnoreCase)));
+        if (bloqueado)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsync("El rol Operador solo puede ver");
+            return;
+        }
+    }
+    await next();
+});
+
+var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0";
+app.MapGet("/health", () => Results.Json(new { status = "ok", version })).AllowAnonymous();
 
 app.MapControllers();
 
