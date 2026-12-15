@@ -15,8 +15,50 @@ public class ClientesController : ControllerBase
     public ClientesController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Cliente>>> Get()
-        => await _db.Clientes.ToListAsync();
+    public async Task<ActionResult<List<Cliente>>> Get(string? buscar)
+    {
+        var q = _db.Clientes.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(buscar))
+        {
+            var term = buscar.Trim();
+            q = q.Where(c => c.Nombre.Contains(term) || c.Rfc.Contains(term));
+        }
+        return await q.ToListAsync();
+    }
+
+    [HttpGet("{id}/historial")]
+    public async Task<ActionResult> Historial(int id)
+    {
+        var cliente = await _db.Clientes.FindAsync(id);
+        if (cliente == null) return NotFound();
+        var facturas = await _db.Facturas
+            .Where(f => f.ClienteId == id)
+            .OrderByDescending(f => f.Fecha)
+            .ToListAsync();
+        var facturaIds = facturas.Select(f => f.Id).ToList();
+        var comisiones = await _db.Comisiones
+            .Where(c => facturaIds.Contains(c.FacturaId))
+            .ToDictionaryAsync(c => c.FacturaId);
+        var items = facturas.Select(f => new
+        {
+            f.Id,
+            f.Folio,
+            f.Fecha,
+            f.Subtotal,
+            f.Iva,
+            f.Total,
+            Neto = comisiones.TryGetValue(f.Id, out var com) ? com.NetoComercio : 0m
+        }).ToList();
+        return Ok(new
+        {
+            Cliente = new { cliente.Id, cliente.Nombre, cliente.Rfc, cliente.Email },
+            Facturas = items,
+            TotalFacturado = facturas.Sum(f => f.Total),
+            TotalNetoRecibido = comisiones.Values.Sum(c => c.NetoComercio),
+            CantidadFacturas = facturas.Count,
+            UltimaFactura = items.FirstOrDefault()
+        });
+    }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<Cliente>> Get(int id)

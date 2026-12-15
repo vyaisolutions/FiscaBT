@@ -15,8 +15,25 @@ public class FacturasController : ControllerBase
     public FacturasController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Factura>>> Get()
-        => await _db.Facturas.Include(f => f.Cliente).ToListAsync();
+    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision)
+    {
+        var q = _db.Facturas.Include(f => f.Cliente).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(buscar))
+        {
+            var term = buscar.Trim();
+            q = q.Where(f => f.Folio.Contains(term) || (f.Cliente != null && f.Cliente.Nombre.Contains(term)));
+        }
+        if (desde.HasValue)
+            q = q.Where(f => f.Fecha >= desde.Value);
+        if (hasta.HasValue)
+            q = q.Where(f => f.Fecha < hasta.Value.Date.AddDays(1));
+        if (!string.IsNullOrWhiteSpace(decision))
+        {
+            var d = decision.Trim().ToUpperInvariant();
+            q = q.Where(f => _db.Antifraude.Any(a => a.FacturaId == f.Id && a.Decision == d));
+        }
+        return await q.OrderByDescending(f => f.Fecha).ToListAsync();
+    }
 
     [HttpGet("por-cliente/{clienteId}")]
     public async Task<ActionResult<List<Factura>>> GetByCliente(int clienteId)
@@ -30,8 +47,7 @@ public class FacturasController : ControllerBase
             return BadRequest("El Subtotal debe ser mayor a 0");
         if (!await _db.Clientes.AnyAsync(c => c.Id == factura.ClienteId))
             return BadRequest("El ClienteId no existe");
-        factura.Iva = factura.Subtotal * 0.16m;
-        factura.Total = factura.Subtotal + factura.Iva;
+        (factura.Iva, factura.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(factura.Subtotal);
         _db.Facturas.Add(factura);
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(Get), new { id = factura.Id }, factura);
@@ -61,8 +77,7 @@ public class FacturasController : ControllerBase
         existing.Subtotal = factura.Subtotal;
         existing.Fecha = factura.Fecha;
         existing.Status = factura.Status;
-        existing.Iva = existing.Subtotal * 0.16m;
-        existing.Total = existing.Subtotal + existing.Iva;
+        (existing.Iva, existing.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(existing.Subtotal);
         await _db.SaveChangesAsync();
         return NoContent();
     }

@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FiscaBT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
   <form id="loginForm" class="card login-card">
-    <h1>FiscaBT</h1>
+    <div class="login-logo"><span class="logo-mark">F<em>B</em></span> FiscaBT</div>
+    <h1>Bienvenido</h1>
     <p class="muted">Entra con tu cuenta para ver clientes, facturas y reportes.</p>
     <label>Email <input id="loginEmail" type="email" required placeholder="admin@test.com"></label>
     <label>Password <input id="loginPassword" type="password" required placeholder="Admin123!"></label>
@@ -20,15 +23,38 @@
 
 <div id="appView" class="layout" hidden>
   <header class="topbar">
-    <div><strong>FiscaBT</strong> <span id="userInfo" class="muted"></span></div>
+    <div class="brand"><span class="logo-mark">F<em>B</em></span> FiscaBT <span id="userInfo" class="muted"></span></div>
     <div class="row">
       <span id="adminTools" class="row" hidden>
         <input id="makeAdminEmail" type="email" placeholder="email para hacer Admin">
         <button id="makeAdminBtn" type="button">Hacer Admin</button>
       </span>
+      <button id="changePasswordBtn" type="button">Cambiar password</button>
       <button id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
+
+  <section>
+    <h2>Dashboard</h2>
+    <div class="row wrap">
+      <input id="dashboardMes" type="month">
+      <button id="dashboardFiltrarBtn" type="button">Filtrar por mes</button>
+      <button id="dashboardLimpiarBtn" type="button">Ver todo</button>
+      <button id="backupDbBtn" type="button" class="danger" hidden>Descargar respaldo</button>
+    </div>
+    <div id="dashboardCards" class="cards"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Top 5 clientes por facturado</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Facturas</th><th>Facturado</th></tr></thead><tbody id="topClientesBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Últimas 5 conciliaciones</h2>
+      <div class="table-wrap"><table><thead><tr><th>Folio</th><th>Diferencia</th><th>Estado</th></tr></thead><tbody id="ultimasConciliacionesBody"></tbody></table></div>
+    </div>
+  </section>
 
   <section>
     <h2>Resumen</h2>
@@ -38,12 +64,12 @@
   <section class="grid2">
     <div class="card">
       <h2>Total por cliente</h2>
-      <table><thead><tr><th>Cliente</th><th>Facturas</th><th>Facturado</th><th>IVA</th></tr></thead><tbody id="porClienteBody"></tbody></table>
+      <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Facturas</th><th>Facturado</th><th>IVA</th></tr></thead><tbody id="porClienteBody"></tbody></table></div>
     </div>
     <div class="card">
       <h2>Total por mes</h2>
       <div class="row"><input id="anioInput" type="number" placeholder="Año, ej. 2026"><button id="anioBtn" type="button">Ver</button></div>
-      <table><thead><tr><th>Mes</th><th>Facturas</th><th>Facturado</th></tr></thead><tbody id="porMesBody"></tbody></table>
+      <div class="table-wrap"><table><thead><tr><th>Mes</th><th>Facturas</th><th>Facturado</th></tr></thead><tbody id="porMesBody"></tbody></table></div>
     </div>
   </section>
 
@@ -57,7 +83,13 @@
       <button type="submit" class="primary">Guardar cliente</button>
       <button id="clienteCancel" type="button" hidden>Cancelar</button>
     </form>
-    <table><thead><tr><th>Id</th><th>Nombre</th><th>RFC</th><th>Email</th><th>Acciones</th></tr></thead><tbody id="clientesBody"></tbody></table>
+    <div class="row wrap">
+      <input id="clienteBuscar" placeholder="Buscar por nombre o RFC">
+      <button id="clienteBuscarBtn" type="button">Buscar</button>
+      <button id="clienteLimpiarBtn" type="button">Limpiar</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Nombre</th><th>RFC</th><th>Email</th><th>Acciones</th></tr></thead><tbody id="clientesBody"></tbody></table></div>
+    <div id="clienteDetalle" class="detalle" hidden></div>
   </section>
 
   <section class="card">
@@ -69,8 +101,30 @@
       <span id="facturaCalc" class="muted">IVA: $0.00 · Total: $0.00</span>
       <button type="submit" class="primary">Crear factura</button>
     </form>
-    <table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table>
+    <div class="row wrap">
+      <input id="facturaBuscar" placeholder="Buscar por folio o cliente">
+      <input id="facturaDesde" type="date">
+      <input id="facturaHasta" type="date">
+      <select id="facturaDecision"><option value="">Toda decisión</option><option value="APROBADA">APROBADA</option><option value="REVISION">REVISION</option><option value="RECHAZADA">RECHAZADA</option></select>
+      <button id="facturaFiltrarBtn" type="button">Filtrar</button>
+      <button id="facturaLimpiarBtn" type="button">Limpiar</button>
+      <button id="exportarExcelBtn" type="button" class="primary">Exportar a Excel</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table></div>
     <pre id="facturaDetalle" class="detalle" hidden></pre>
+    <button id="descargarPdfBtn" type="button" hidden>Descargar PDF</button>
+    <div id="comisionDetalle" class="detalle" hidden></div>
+    <div id="antifraudeDetalle" class="detalle" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Conciliación</h2>
+    <div class="row wrap">
+      <input id="conciliacionArchivo" type="file" accept=".csv">
+      <button id="subirConciliacionBtn" type="button" class="primary">Subir</button>
+      <span class="muted">CSV: folio,total,fecha,referencia</span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Folio</th><th>Total Sistema</th><th>Total Archivo</th><th>Diferencia</th><th>Estado</th><th>Referencia</th></tr></thead><tbody id="conciliacionBody"></tbody></table></div>
   </section>
   <p id="msg" class="error"></p>
 </div>
