@@ -115,8 +115,18 @@ public class ReportesController : ControllerBase
             TotalComisiones = comisiones.Sum(c => c.MontoComision),
             TotalNeto = comisiones.Sum(c => c.NetoComercio),
             CantidadFacturas = facturas.Count,
-            CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month)
+            CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month),
+            ComparativaMesAnterior = await Comparativa(year, month)
         });
+    }
+
+    private async Task<object> Comparativa(int year, int month)
+    {
+        var prev = new DateTime(year, month, 1).AddMonths(-1);
+        var actual = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).SumAsync(f => (decimal?)f.Total) ?? 0m;
+        var anterior = await _db.Facturas.Where(f => f.Fecha.Year == prev.Year && f.Fecha.Month == prev.Month).SumAsync(f => (decimal?)f.Total) ?? 0m;
+        var cambio = anterior == 0 ? 0m : Math.Round((actual - anterior) / anterior * 100m, 2);
+        return new { FacturadoEsteMes = actual, FacturadoMesAnterior = anterior, PorcentajeCambio = cambio };
     }
 
     [HttpGet("resumen")]

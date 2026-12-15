@@ -86,6 +86,26 @@ subtotal > 0 y folio único por cliente. Admin puede "Borrar datos de prueba"
 Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
 detenida. Despliegues: solo Staging en este lote.
 
+## Lotes 5 a 9 (solo Staging, Prod intacto)
+
+- **Lote 5:** Cliente con `Notas` y `Telefono`; detalle con total pagado/pendiente;
+  buscador por nombre/RFC/email; `GET /api/Exportaciones/clientes-excel`.
+- **Lote 6:** `POST /api/Facturas/{id}/clonar`, `Notas` en Factura, buscador por
+  folio/cliente/monto; PDF con marca FiscaBT, cliente completo y "Gracias por su preferencia".
+- **Lote 7:** Dashboard con filtro por mes/año, comparativa del mes vs anterior con
+  % de cambio, Top 5 clientes y gráficas de barras de los últimos 6 meses.
+- **Lote 8:** Página Usuarios solo Admin (`GET /api/Admin/usuarios`, desactivar
+  Operador), Operador solo ve Clientes/Facturas/Dashboard y "Cambiar mi password"
+  para cualquier usuario.
+- **Lote 9:** Admin descarga `respaldo-completo-excel` (Clientes/Facturas/Pagos en 3
+  hojas), Admin ve estadísticas (`GET /api/Admin/estadisticas`, total clientes,
+  facturas, usuarios y espacio usado), Clientes importa Excel
+  (`POST /api/Clientes/importar-excel`) saltando RFC repetidos con mensaje de
+  importados/existentes.
+
+Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
+detenida. Despliegues: solo Staging en estos lotes.
+
 ## 7. Pendiente
 
 - primer cliente real en Prod

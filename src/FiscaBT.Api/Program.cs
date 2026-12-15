@@ -127,7 +127,11 @@ try
         {
             "ALTER TABLE Facturas ADD COLUMN FechaVencimiento TEXT NULL",
             "ALTER TABLE Facturas ADD COLUMN EstadoCobro TEXT NOT NULL DEFAULT 'Pendiente'",
-            "ALTER TABLE Facturas ADD COLUMN FechaPago TEXT NULL"
+            "ALTER TABLE Facturas ADD COLUMN FechaPago TEXT NULL",
+            "ALTER TABLE Facturas ADD COLUMN Notas TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE Clientes ADD COLUMN Telefono TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE Clientes ADD COLUMN Notas TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE Usuarios ADD COLUMN Activo INTEGER NOT NULL DEFAULT 1"
         })
         {
             try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }
@@ -180,8 +184,8 @@ app.Use(async (context, next) =>
         var path = context.Request.Path.Value ?? "";
         var esLectura = HttpMethods.IsGet(context.Request.Method);
         var bloqueado =
+            path.StartsWith("/api/Admin", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("/api/Exportaciones", StringComparison.OrdinalIgnoreCase) ||
-            path.Equals("/api/Auth/change-password", StringComparison.OrdinalIgnoreCase) ||
             (!esLectura && (path.StartsWith("/api/Clientes", StringComparison.OrdinalIgnoreCase) ||
                             path.StartsWith("/api/Facturas", StringComparison.OrdinalIgnoreCase) ||
                             path.StartsWith("/api/Comisiones", StringComparison.OrdinalIgnoreCase) ||

@@ -68,6 +68,8 @@ public class AuthController : ControllerBase
             return StatusCode(429, "Cuenta bloqueada 15 minutos por intentos fallidos");
 
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (usuario != null && !usuario.Activo)
+            return Unauthorized("Usuario desactivado");
         if (usuario == null || !BCrypt.Net.BCrypt.Verify(dto.Password, usuario.PasswordHash))
         {
             var bloqueado = _limiter.RegistrarFallo(clave, DateTime.UtcNow);

@@ -21,4 +21,5 @@ public class Factura
     public DateTime? FechaVencimiento { get; set; }
     public string EstadoCobro { get; set; } = "Pendiente";
     public DateTime? FechaPago { get; set; }
+    public string Notas { get; set; } = string.Empty;
 }

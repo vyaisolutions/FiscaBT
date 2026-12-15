@@ -14,6 +14,57 @@ public class AdminController : ControllerBase
     private readonly FiscaDbContext _db;
     public AdminController(FiscaDbContext db) => _db = db;
 
+    [HttpGet("usuarios")]
+    public async Task<IActionResult> Usuarios()
+    {
+        return Ok(await _db.Usuarios.OrderBy(u => u.Id)
+            .Select(u => new { u.Id, u.Nombre, u.Email, u.Rol, u.Activo })
+            .ToListAsync());
+    }
+
+    [HttpPost("usuarios/{id}/desactivar")]
+    public async Task<IActionResult> DesactivarUsuario(int id)
+    {
+        var u = await _db.Usuarios.FindAsync(id);
+        if (u == null) return NotFound();
+        if (u.Rol != "Operador") return BadRequest("Solo se puede desactivar un Operador");
+        u.Activo = false;
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Accion = "DESACTIVAR_OPERADOR",
+            Detalle = u.Email,
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { u.Id, u.Email, u.Rol, u.Activo });
+    }
+
+    [HttpGet("estadisticas")]
+    public async Task<IActionResult> Estadisticas()
+    {
+        long espacio = 0;
+        var centro = _db.Database.GetConnectionString() ?? "";
+        var i = centro.IndexOf("Data Source=", StringComparison.OrdinalIgnoreCase);
+        if (i >= 0)
+        {
+            try
+            {
+                var p = centro.Substring(i + 12).Split(';')[0].Trim();
+                if (System.IO.File.Exists(p)) espacio = new System.IO.FileInfo(p).Length;
+            }
+            catch { }
+        }
+        return Ok(new
+        {
+            TotalClientes = await _db.Clientes.CountAsync(),
+            TotalFacturas = await _db.Facturas.CountAsync(),
+            TotalUsuarios = await _db.Usuarios.CountAsync(),
+            EspacioUsadoBytes = espacio
+        });
+    }
+
     [HttpGet("auditoria")]
     public async Task<IActionResult> Auditoria(string? usuario, DateTime? fecha)
     {

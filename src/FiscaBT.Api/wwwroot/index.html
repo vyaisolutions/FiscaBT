@@ -32,10 +32,12 @@
         <input id="operadorPassword" type="password" placeholder="password operador">
         <button id="crearOperadorBtn" type="button">Crear Operador</button>
       </span>
-      <button id="changePasswordBtn" type="button">Cambiar password</button>
+      <button id="changePasswordBtn" type="button">Cambiar mi password</button>
       <button id="alertasBtn" type="button">🔔 <span id="alertasCount">0</span></button>
       <button id="auditoriaBtn" type="button" hidden>Auditoría</button>
       <button id="borrarPruebaBtn" type="button" class="danger" hidden>Borrar datos de prueba</button>
+      <button id="usuariosBtn" type="button" hidden>Usuarios</button>
+      <button id="respaldoCompletoBtn" type="button" hidden>Exportar Respaldo Completo a Excel</button>
       <button id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
@@ -43,6 +45,12 @@
   <div id="alertasPanel" class="card" hidden>
     <h2>Alertas</h2>
     <div id="alertasLista"></div>
+  </div>
+
+  <div id="usuariosPanel" class="card" hidden>
+    <h2>Usuarios</h2>
+    <div id="estadisticasSistema"></div>
+    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Usuario</th><th>Email</th><th>Rol</th><th>Activo</th><th>Acciones</th></tr></thead><tbody id="usuariosBody"></tbody></table></div>
   </div>
 
   <div id="auditoriaPanel" class="card" hidden>
@@ -127,11 +135,16 @@
       <input id="clienteEmail" type="email" placeholder="Email" required>
       <button type="submit" class="primary">Guardar cliente</button>
       <button id="clienteCancel" type="button" hidden>Cancelar</button>
+      <input id="clienteTelefono" placeholder="Teléfono">
+      <input id="clienteNotas" placeholder="Notas">
     </form>
     <div class="row wrap">
       <input id="clienteBuscar" placeholder="Buscar por nombre o RFC">
       <button id="clienteBuscarBtn" type="button">Buscar</button>
       <button id="clienteLimpiarBtn" type="button">Limpiar</button>
+      <button id="exportarClientesBtn" type="button">Exportar Clientes a Excel</button>
+      <input id="importarClientesArchivo" type="file" accept=".xlsx">
+      <button id="importarClientesBtn" type="button">Importar Clientes desde Excel</button>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Id</th><th>Nombre</th><th>RFC</th><th>Email</th><th>Acciones</th></tr></thead><tbody id="clientesBody"></tbody></table></div>
     <div id="clienteDetalle" class="detalle" hidden></div>
@@ -146,6 +159,7 @@
       <span id="facturaCalc" class="muted">IVA: $0.00 · Total: $0.00</span>
       <input id="facturaVencimiento" type="date" title="Fecha de vencimiento">
       <select id="facturaEstadoCobro"><option value="Pendiente">Pendiente</option><option value="Pagada">Pagada</option><option value="Parcial">Parcial</option></select>
+      <input id="facturaNotas" placeholder="Notas">
       <button type="submit" class="primary">Crear factura</button>
     </form>
     <div class="row wrap">

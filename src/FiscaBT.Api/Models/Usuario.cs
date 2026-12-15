@@ -7,5 +7,6 @@ public class Usuario
     public string Email { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public string Rol { get; set; } = "Usuario";
+    public bool Activo { get; set; } = true;
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 }

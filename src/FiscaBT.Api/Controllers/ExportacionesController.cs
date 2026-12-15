@@ -17,7 +17,7 @@ public class ExportacionesController : ControllerBase
     private readonly FiscaDbContext _db;
     public ExportacionesController(FiscaDbContext db) => _db = db;
 
-    private record FilaExport(string Folio, DateTime Fecha, string Cliente, string Rfc, decimal Subtotal, decimal Iva, decimal Total, decimal? Mdr, decimal? IvaComision, decimal? Neto, int? Score, string Decision);
+    private record FilaExport(string Folio, DateTime Fecha, string Cliente, string Rfc, decimal Subtotal, decimal Iva, decimal Total, decimal? Mdr, decimal? IvaComision, decimal? Neto, int? Score, string Decision, string Email = "", string Telefono = "");
 
     private async Task<List<FilaExport>> ObtenerFilas(string? buscar, DateTime? desde, DateTime? hasta, string? decision, int? soloFacturaId = null)
     {
@@ -47,7 +47,7 @@ public class ExportacionesController : ControllerBase
                 f.Folio, f.Fecha, f.Cliente?.Nombre ?? "", f.Cliente?.Rfc ?? "",
                 f.Subtotal, f.Iva, f.Total,
                 com?.MontoComision, com?.IvaComision, com?.NetoComercio,
-                af?.Score, af?.Decision ?? "");
+                af?.Score, af?.Decision ?? "", f.Cliente?.Email ?? "", f.Cliente?.Telefono ?? "");
         }).ToList();
     }
 
@@ -66,6 +66,69 @@ public class ExportacionesController : ControllerBase
         await _db.SaveChangesAsync();
         var bytes = GenerarXlsx(filas);
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"facturas-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
+    }
+
+    [HttpGet("clientes-excel")]
+    public async Task<IActionResult> ClientesExcel()
+    {
+        var rows = await _db.Clientes.OrderBy(c => c.Id)
+            .Select(c => new[] { c.Id.ToString(), c.Nombre, c.Rfc, c.Email, c.Telefono, c.Notas }).ToListAsync();
+        return File(GenerarXlsxRespaldo(rows, new List<string[]>(), new List<string[]>()),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"clientes-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpGet("respaldo-completo-excel")]
+    public async Task<IActionResult> RespaldoCompleto()
+    {
+        var clientes = await _db.Clientes.OrderBy(c => c.Id).Select(c => new[] { c.Id.ToString(), c.Nombre, c.Rfc, c.Email, c.Telefono, c.Notas }).ToListAsync();
+        var facturas = await ObtenerFilas(null, null, null, null);
+        var facturaRows = facturas.Select(f => new[] { f.Folio, f.Fecha.ToString("yyyy-MM-dd"), f.Cliente, f.Rfc, f.Total.ToString(CultureInfo.InvariantCulture) }).ToList();
+        var pagos = await _db.Facturas.Where(f => f.EstadoCobro == "Pagada")
+            .Select(f => new[] { f.Folio, (f.FechaPago != null ? f.FechaPago.Value.ToString("yyyy-MM-dd") : ""), f.Total.ToString(CultureInfo.InvariantCulture), f.EstadoCobro })
+            .ToListAsync();
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "EXPORTAR_RESPALDO_COMPLETO",
+            Detalle = "Excel 3 hojas",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return File(GenerarXlsxRespaldo(clientes, facturaRows, pagos), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"respaldo-completo-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
+    }
+
+    private static byte[] GenerarXlsxRespaldo(List<string[]> clientes, List<string[]> facturas, List<string[]> pagos)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+            Escribir(zip, "_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+            Escribir(zip, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Clientes\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Facturas\" sheetId=\"2\" r:id=\"rId2\"/><sheet name=\"Pagos\" sheetId=\"3\" r:id=\"rId3\"/></sheets></workbook>");
+            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet3.xml\"/></Relationships>");
+            Escribir(zip, "xl/worksheets/sheet1.xml", Hoja(new[] { "Id", "Nombre", "RFC", "Email", "Telefono", "Notas" }, clientes));
+            Escribir(zip, "xl/worksheets/sheet2.xml", Hoja(new[] { "Folio", "Fecha", "Cliente", "RFC", "Total" }, facturas));
+            Escribir(zip, "xl/worksheets/sheet3.xml", Hoja(new[] { "Folio", "FechaPago", "Total", "EstadoCobro" }, pagos));
+        }
+        return ms.ToArray();
+    }
+
+    private static string Hoja(string[] head, List<string[]> rows)
+    {
+        var sb = new StringBuilder();
+        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+        sb.Append("<row r=\"1\">");
+        for (var c = 0; c < head.Length; c++) sb.Append($"<c r=\"{Columna(c)}1\" t=\"inlineStr\"><is><t>{SecurityElementEscape(head[c])}</t></is></c>");
+        sb.Append("</row>");
+        for (var i = 0; i < rows.Count; i++)
+        {
+            sb.Append($"<row r=\"{i + 2}\">");
+            for (var c = 0; c < rows[i].Length; c++) sb.Append($"<c r=\"{Columna(c)}{i + 2}\" t=\"inlineStr\"><is><t>{SecurityElementEscape(rows[i][c])}</t></is></c>");
+            sb.Append("</row>");
+        }
+        return sb.Append("</sheetData></worksheet>").ToString();
     }
 
     [HttpGet("reporte-mensual-excel")]
@@ -190,10 +253,13 @@ public class ExportacionesController : ControllerBase
         string M(decimal? v) => v?.ToString("0.00", inv) ?? "-";
         var lineas = new[]
         {
+            "[ FiscaBT ]",
             "FiscaBT - Factura",
             $"Folio: {f.Folio}",
             $"Cliente: {f.Cliente}",
             $"RFC: {f.Rfc}",
+            $"Email: {(string.IsNullOrEmpty(f.Email) ? "-" : f.Email)}",
+            $"Telefono: {(string.IsNullOrEmpty(f.Telefono) ? "-" : f.Telefono)}",
             $"Fecha: {f.Fecha:yyyy-MM-dd}",
             $"Subtotal: {M(f.Subtotal)}",
             $"IVA: {M(f.Iva)}",
@@ -202,7 +268,8 @@ public class ExportacionesController : ControllerBase
             $"IVA comision: {M(f.IvaComision)}",
             $"Neto Comercio: {M(f.Neto)}",
             $"Score Antifraude: {(f.Score?.ToString(inv) ?? "-")}",
-            $"Decision: {(string.IsNullOrEmpty(f.Decision) ? "-" : f.Decision)}"
+            $"Decision: {(string.IsNullOrEmpty(f.Decision) ? "-" : f.Decision)}",
+            "Gracias por su preferencia"
         };
         var content = new StringBuilder();
         content.Append("BT /F1 20 Tf 56 780 Td ");

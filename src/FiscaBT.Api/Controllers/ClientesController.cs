@@ -21,7 +21,7 @@ public class ClientesController : ControllerBase
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var term = buscar.Trim();
-            q = q.Where(c => c.Nombre.Contains(term) || c.Rfc.Contains(term));
+            q = q.Where(c => c.Nombre.Contains(term) || c.Rfc.Contains(term) || c.Email.Contains(term));
         }
         return await q.ToListAsync();
     }
@@ -51,13 +51,71 @@ public class ClientesController : ControllerBase
         }).ToList();
         return Ok(new
         {
-            Cliente = new { cliente.Id, cliente.Nombre, cliente.Rfc, cliente.Email },
+            Cliente = new { cliente.Id, cliente.Nombre, cliente.Rfc, cliente.Email, cliente.Telefono, cliente.Notas },
             Facturas = items,
             TotalFacturado = facturas.Sum(f => f.Total),
+            TotalPagado = facturas.Where(f => f.EstadoCobro == "Pagada").Sum(f => f.Total),
+            TotalPendiente = facturas.Where(f => f.EstadoCobro != "Pagada").Sum(f => f.Total),
             TotalNetoRecibido = comisiones.Values.Sum(c => c.NetoComercio),
             CantidadFacturas = facturas.Count,
             UltimaFactura = items.FirstOrDefault()
         });
+    }
+
+    [HttpPost("importar-excel")]
+    public async Task<ActionResult> ImportarExcel(IFormFile archivo)
+    {
+        if (archivo == null || archivo.Length == 0) return BadRequest("Sube un archivo Excel");
+        using var ms = new MemoryStream();
+        await archivo.CopyToAsync(ms);
+        ms.Position = 0;
+        var filas = LeerClientesXlsx(ms);
+        var existentes = await _db.Clientes.Select(c => c.Rfc).ToListAsync();
+        var set = existentes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var importados = 0;
+        var ya = 0;
+        foreach (var f in filas)
+        {
+            if (string.IsNullOrWhiteSpace(f.Rfc) || set.Contains(f.Rfc)) { ya++; continue; }
+            _db.Clientes.Add(new Cliente { Nombre = f.Nombre, Rfc = f.Rfc, Email = f.Email, Telefono = f.Telefono });
+            set.Add(f.Rfc);
+            importados++;
+        }
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "IMPORTAR_CLIENTES",
+            Detalle = $"Importados {importados}, ya existían {ya}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { importados, yaExistian = ya, mensaje = $"Se importaron {importados} clientes, {ya} ya existían" });
+    }
+
+    private record ClienteImport(string Nombre, string Rfc, string Email, string Telefono);
+
+    private static List<ClienteImport> LeerClientesXlsx(Stream stream)
+    {
+        var result = new List<ClienteImport>();
+        try
+        {
+            using var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read, true);
+            var entry = zip.GetEntry("xl/worksheets/sheet1.xml");
+            if (entry == null) return result;
+            using var reader = new StreamReader(entry.Open());
+            var xml = reader.ReadToEnd();
+            foreach (System.Text.RegularExpressions.Match row in System.Text.RegularExpressions.Regex.Matches(xml, "<row[^>]*>(.*?)</row>", System.Text.RegularExpressions.RegexOptions.Singleline))
+            {
+                var cells = new List<string>();
+                foreach (System.Text.RegularExpressions.Match cell in System.Text.RegularExpressions.Regex.Matches(row.Groups[1].Value, "<t>(.*?)</t>", System.Text.RegularExpressions.RegexOptions.Singleline))
+                    cells.Add(System.Net.WebUtility.HtmlDecode(cell.Groups[1].Value));
+                if (cells.Count >= 4 && !cells[1].Equals("RFC", StringComparison.OrdinalIgnoreCase))
+                    result.Add(new ClienteImport(cells[0], cells[1], cells[2], cells[3]));
+            }
+        }
+        catch { }
+        return result;
     }
 
     [HttpGet("{id}")]
@@ -105,6 +163,8 @@ public class ClientesController : ControllerBase
         existing.Nombre = cliente.Nombre;
         existing.Rfc = cliente.Rfc;
         existing.Email = cliente.Email;
+        existing.Telefono = cliente.Telefono;
+        existing.Notas = cliente.Notas;
         await _db.SaveChangesAsync();
         return NoContent();
     }

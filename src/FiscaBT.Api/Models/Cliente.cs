@@ -6,5 +6,7 @@ public class Cliente
     public string Nombre { get; set; } = string.Empty;
     public string Rfc { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string Telefono { get; set; } = string.Empty;
+    public string Notas { get; set; } = string.Empty;
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 }

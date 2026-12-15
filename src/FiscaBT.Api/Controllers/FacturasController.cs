@@ -21,7 +21,8 @@ public class FacturasController : ControllerBase
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var term = buscar.Trim();
-            q = q.Where(f => f.Folio.Contains(term) || (f.Cliente != null && f.Cliente.Nombre.Contains(term)));
+            var esMonto = decimal.TryParse(term, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var monto);
+            q = q.Where(f => f.Folio.Contains(term) || (f.Cliente != null && f.Cliente.Nombre.Contains(term)) || (esMonto && (f.Total == monto || f.Subtotal == monto)));
         }
         if (desde.HasValue)
             q = q.Where(f => f.Fecha >= desde.Value);
@@ -108,6 +109,34 @@ public class FacturasController : ControllerBase
         (existing.Iva, existing.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(existing.Subtotal);
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    [HttpPost("{id}/clonar")]
+    public async Task<ActionResult<Factura>> Clonar(int id)
+    {
+        var f = await _db.Facturas.FindAsync(id);
+        if (f == null) return NotFound();
+        var baseFolio = f.Folio + "-C";
+        var folio = baseFolio;
+        var n = 1;
+        while (await _db.Facturas.AnyAsync(x => x.ClienteId == f.ClienteId && x.Folio == folio))
+            folio = $"{baseFolio}{++n}";
+        var copia = new Factura
+        {
+            ClienteId = f.ClienteId,
+            Folio = folio,
+            Subtotal = f.Subtotal,
+            Iva = f.Iva,
+            Total = f.Total,
+            Fecha = DateTime.UtcNow,
+            Status = "Pendiente",
+            FechaVencimiento = f.FechaVencimiento,
+            EstadoCobro = "Pendiente",
+            Notas = f.Notas
+        };
+        _db.Facturas.Add(copia);
+        await _db.SaveChangesAsync();
+        return CreatedAtAction(nameof(Get), new { id = copia.Id }, copia);
     }
 
     [HttpPost("{id}/marcar-pagada")]
