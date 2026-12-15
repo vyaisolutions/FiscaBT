@@ -82,6 +82,16 @@ public class ReportesController : ControllerBase
         return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, DateTime.UtcNow));
     }
 
+    [HttpGet("gastos-resumen")]
+    public async Task<ActionResult> GastosResumen()
+    {
+        var ahora = DateTime.UtcNow;
+        var totalMes = await _db.Gastos.Where(g => g.Fecha.Year == ahora.Year && g.Fecha.Month == ahora.Month).SumAsync(g => (decimal?)g.Monto) ?? 0m;
+        var porPagar = await _db.Gastos.Where(g => g.Estado == "Pendiente").SumAsync(g => (decimal?)g.Monto) ?? 0m;
+        var facturado = await _db.Facturas.Where(f => f.Fecha.Year == ahora.Year && f.Fecha.Month == ahora.Month).SumAsync(f => (decimal?)f.Total) ?? 0m;
+        return Ok(new { TotalGastosMes = totalMes, TotalPorPagar = porPagar, Utilidad = facturado - totalMes });
+    }
+
     [HttpGet("cobro")]
     public async Task<ActionResult> Cobro()
     {
@@ -116,7 +126,9 @@ public class ReportesController : ControllerBase
             TotalNeto = comisiones.Sum(c => c.NetoComercio),
             CantidadFacturas = facturas.Count,
             CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month),
-            ComparativaMesAnterior = await Comparativa(year, month)
+            TotalGastos = await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m,
+            ComparativaMesAnterior = await Comparativa(year, month),
+            Utilidad = facturas.Sum(f => f.Total) - (await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m)
         });
     }
 

@@ -132,6 +132,32 @@ detenida. Despliegues: solo Staging en estos lotes.
 Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
 detenida. Despliegues: solo Staging en estos lotes.
 
+## Lotes 20 a 29 (solo Staging, Prod intacto)
+
+- **20 Proveedores/Gastos:** modulos Proveedores y Gastos, Dashboard con Total
+  Gastos del mes y Reportes con Total Gastos y Utilidad (Facturado - Gastos).
+- **21 Inventario:** Productos (SKU, Stock Minimo), factura con concepto ligado a
+  producto resta stock, alerta roja y "Ajustar Stock" con motivo.
+- **22 Por Pagar:** Gasto con Estado Pendiente/Pagado, pagina Cuentas por Pagar y
+  tarjeta Total por Pagar.
+- **23 Bancos:** Cuentas Bancarias, Abono suma y Gasto pagado resta, pagina
+  Movimientos con saldo actual.
+- **24 Multi-Empresa:** "Agregar otra empresa", selector arriba (`fisca_empresa`),
+  cada empresa con RFC, logo y datos.
+- **25 Notificaciones:** vencimiento en 3 dias, stock bajo y gasto pendiente en la
+  campana, con "Marcar todas como leidas" (`/api/Notificaciones`).
+- **26 Adjuntos:** Archivos en Factura/Cliente/Gasto (PDF/imagen/Excel) en
+  `wwwroot/uploads` con Descargar y Eliminar.
+- **27 QR/UUID:** `FolioFiscal` (UUID) automatico al crear factura, QR con Folio,
+  RFC, Monto y Fecha en el PDF y en el detalle (`qr-svg`).
+- **28 Comentarios:** Comentarios con fecha y usuario en Cliente/Factura/Gasto,
+  Eliminar comentario solo Admin.
+- **29 API/Webhooks:** JSON con token de sesion en `/api/clientes` y
+  `/api/facturas`, pagina API Keys (crear y copiar) y Webhooks (solo guarda URL).
+
+Prod: base activa `prod-verify3.db` sin cambios, `ADMIN_PASSWORD` intacto, app no
+detenida. Despliegues: solo Staging en estos lotes.
+
 ## 7. Pendiente
 
 - primer cliente real en Prod

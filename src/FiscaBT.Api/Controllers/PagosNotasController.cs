@@ -31,6 +31,8 @@ public class PagosNotasController : ControllerBase
         if (dto.Monto <= 0) return BadRequest("El monto debe ser mayor a 0");
         var abono = new Abono { FacturaId = id, Monto = dto.Monto, Fecha = dto.Fecha ?? DateTime.UtcNow, Metodo = string.IsNullOrWhiteSpace(dto.Metodo) ? "Efectivo" : dto.Metodo };
         _db.Abonos.Add(abono);
+        if (dto.CuentaId.HasValue)
+            _db.Movimientos.Add(new Movimiento { CuentaId = dto.CuentaId.Value, Descripcion = $"Abono factura {f.Folio}", Monto = dto.Monto });
         await _db.SaveChangesAsync();
         var abonado = await _db.Abonos.Where(a => a.FacturaId == id).SumAsync(a => a.Monto);
         if (abonado >= f.Total)
@@ -58,5 +60,5 @@ public class PagosNotasController : ControllerBase
     }
 }
 
-public record AbonoDto(decimal Monto, DateTime? Fecha, string? Metodo);
+public record AbonoDto(decimal Monto, DateTime? Fecha, string? Metodo, int? CuentaId = null);
 public record NotaDto(decimal Monto, string Motivo);

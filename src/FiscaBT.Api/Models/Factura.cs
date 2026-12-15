@@ -27,4 +27,6 @@ public class Factura
     public decimal DescuentoPorcentaje { get; set; }
     public bool EsRecurrente { get; set; }
     public string Frecuencia { get; set; } = string.Empty;
+    public int EmpresaId { get; set; } = 1;
+    public string FolioFiscal { get; set; } = string.Empty;
 }

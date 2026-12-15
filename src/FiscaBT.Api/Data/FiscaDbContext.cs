@@ -20,4 +20,15 @@ public class FiscaDbContext : DbContext
     public DbSet<Abono> Abonos => Set<Abono>();
     public DbSet<NotaCredito> NotasCredito => Set<NotaCredito>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<Proveedor> Proveedores => Set<Proveedor>();
+    public DbSet<Gasto> Gastos => Set<Gasto>();
+    public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<AjusteStock> AjustesStock => Set<AjusteStock>();
+    public DbSet<CuentaBancaria> CuentasBancarias => Set<CuentaBancaria>();
+    public DbSet<Movimiento> Movimientos => Set<Movimiento>();
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<ArchivoAdjunto> ArchivosAdjuntos => Set<ArchivoAdjunto>();
+    public DbSet<Comentario> Comentarios => Set<Comentario>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<Webhook> Webhooks => Set<Webhook>();
 }

@@ -8,4 +8,5 @@ public class Concepto
     public decimal Precio { get; set; }
     public decimal Iva { get; set; } = 0.16m;
     public bool Activo { get; set; } = true;
+    public int? ProductoId { get; set; }
 }

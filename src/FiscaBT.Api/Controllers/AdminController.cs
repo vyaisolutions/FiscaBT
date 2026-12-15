@@ -22,6 +22,15 @@ public class AdminController : ControllerBase
         return Ok(e);
     }
 
+    [HttpPost("empresas")]
+    public async Task<IActionResult> CrearEmpresa(FiscaBT.Api.Models.Empresa datos)
+    {
+        var e = new FiscaBT.Api.Models.Empresa { Nombre = datos.Nombre, Rfc = datos.Rfc, Direccion = datos.Direccion, Telefono = datos.Telefono, Email = datos.Email, Logo = datos.Logo };
+        _db.Empresas.Add(e);
+        await _db.SaveChangesAsync();
+        return Ok(e);
+    }
+
     [HttpPut("empresa")]
     public async Task<IActionResult> GuardarEmpresa(FiscaBT.Api.Models.Empresa datos)
     {

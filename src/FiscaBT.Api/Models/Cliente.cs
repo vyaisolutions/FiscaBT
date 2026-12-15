@@ -8,5 +8,6 @@ public class Cliente
     public string Email { get; set; } = string.Empty;
     public string Telefono { get; set; } = string.Empty;
     public string Notas { get; set; } = string.Empty;
+    public int EmpresaId { get; set; } = 1;
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 }

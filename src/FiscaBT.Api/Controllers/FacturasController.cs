@@ -66,7 +66,17 @@ public class FacturasController : ControllerBase
         var desc = Math.Clamp(factura.DescuentoPorcentaje, 0m, 100m);
         var baseDesc = Math.Round(factura.Subtotal * (1m - desc / 100m), 2, MidpointRounding.AwayFromZero);
         (factura.Iva, factura.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(baseDesc);
+        if (string.IsNullOrWhiteSpace(factura.FolioFiscal)) factura.FolioFiscal = Guid.NewGuid().ToString();
         _db.Facturas.Add(factura);
+        if (factura.ConceptoId.HasValue)
+        {
+            var concepto = await _db.Conceptos.FindAsync(factura.ConceptoId.Value);
+            if (concepto?.ProductoId != null)
+            {
+                var producto = await _db.Productos.FindAsync(concepto.ProductoId.Value);
+                if (producto != null) producto.Stock = Math.Max(0, producto.Stock - 1);
+            }
+        }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
             Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",

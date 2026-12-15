@@ -42,6 +42,8 @@
       <input id="busquedaGlobal" placeholder="Buscar (Ctrl+K)">
       <button id="temaBtn" type="button">Tema Claro / Oscuro</button>
       <button id="actualizarDatosBtn" type="button">Actualizar datos</button>
+      <select id="empresaSelect"></select>
+      <button id="apiKeysBtn" type="button" hidden>API Keys</button>
       <button id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
@@ -71,6 +73,8 @@
       <input id="empresaTelefono" placeholder="Teléfono">
       <input id="empresaEmail" placeholder="Email">
       <button id="empresaGuardarBtn" type="button" class="primary">Guardar Empresa</button>
+      <button id="empresaNuevaBtn" type="button">Agregar otra empresa</button>
+      <input id="empresaLogo" placeholder="Logo (texto o URL)">
     </div>
   </div>
 
@@ -208,6 +212,7 @@
     <div id="comisionDetalle" class="detalle" hidden></div>
     <div id="antifraudeDetalle" class="detalle" hidden></div>
     <div id="abonosDetalle" class="detalle" hidden></div>
+    <div id="qrDetalle" class="detalle" hidden></div>
   </section>
 
   <section class="card">
@@ -249,6 +254,44 @@
     <div class="row wrap"><button id="agendaBtn" type="button">Ver Agenda</button></div>
     <div id="agendaCalendario"></div>
     <div id="agendaLista"></div>
+  </section>
+
+  <section class="card">
+    <h2>Proveedores</h2>
+    <form id="proveedorForm" class="row wrap"><input id="proveedorNombre" placeholder="Nombre" required><input id="proveedorRfc" placeholder="RFC"><input id="proveedorEmail" type="email" placeholder="Email"><input id="proveedorTelefono" placeholder="Teléfono"><button type="submit" class="primary">Guardar proveedor</button></form>
+    <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>RFC</th><th>Email</th><th>Teléfono</th></tr></thead><tbody id="proveedoresBody"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Gastos</h2>
+    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><input id="gastoCategoria" placeholder="Categoría"><input id="gastoMetodo" placeholder="Método de pago"><button type="submit" class="primary">Registrar gasto</button></form>
+    <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="gastosBody"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Cuentas por Pagar</h2>
+    <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Monto</th><th>Acciones</th></tr></thead><tbody id="porPagarBody"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Productos</h2>
+    <form id="productoForm" class="row wrap"><input id="productoNombre" placeholder="Nombre" required><input id="productoSku" placeholder="SKU"><input id="productoPrecio" type="number" step="0.01" placeholder="Precio"><input id="productoStock" type="number" placeholder="Stock"><input id="productoMinimo" type="number" placeholder="Stock mínimo"><button type="submit" class="primary">Guardar producto</button></form>
+    <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>SKU</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead><tbody id="productosBody"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Cuentas y Movimientos</h2>
+    <form id="cuentaForm" class="row wrap"><input id="cuentaNombre" placeholder="Nombre" required><input id="cuentaBanco" placeholder="Banco"><input id="cuentaSaldo" type="number" step="0.01" placeholder="Saldo inicial"><button type="submit" class="primary">Crear cuenta</button></form>
+    <div id="cuentasLista"></div><div id="movimientosLista"></div>
+  </section>
+
+  <section class="card" id="apiKeysPanel" hidden>
+    <h2>API Keys</h2>
+    <div class="row wrap"><input id="apiKeyNombre" placeholder="Nombre"><button id="apiKeyCrearBtn" type="button">Crear API Key</button></div>
+    <div id="apiKeysLista"></div>
+    <h2>Webhooks</h2>
+    <div class="row wrap"><input id="webhookUrl" placeholder="https://..."><button id="webhookCrearBtn" type="button">Registrar Webhook</button></div>
+    <div id="webhooksLista"></div>
   </section>
 
   <p id="msg" class="error"></p>

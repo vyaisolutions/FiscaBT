@@ -224,6 +224,24 @@ public class ExportacionesController : ControllerBase
         return ms.ToArray();
     }
 
+    [HttpGet("factura/{id}/qr-svg")]
+    public async Task<IActionResult> FacturaQrSvg(int id)
+    {
+        var filas = await ObtenerFilas(null, null, null, null, id);
+        var f = filas.FirstOrDefault(); if (f == null) return NotFound();
+        var factura = await _db.Facturas.FindAsync(id);
+        var payload = $"Folio:{f.Folio}|RFC:{f.Rfc}|Monto:{f.Total}|Fecha:{f.Fecha:yyyy-MM-dd}|UUID:{factura?.FolioFiscal}";
+        using var gen = new QRCoder.QRCodeGenerator();
+        using var data = gen.CreateQrCode(payload, QRCoder.QRCodeGenerator.ECCLevel.M);
+        var sb = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">");
+        var n = data.ModuleMatrix.Count;
+        var s = 100.0 / n;
+        for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            if (data.ModuleMatrix[y][x]) sb.Append($"<rect x=\"{x * s:0.###}\" y=\"{y * s:0.###}\" width=\"{s:0.###}\" height=\"{s:0.###}\"/>");
+        sb.Append("</svg>");
+        return Content(sb.ToString(), "image/svg+xml");
+    }
+
     [HttpGet("factura/{id}/pdf")]
     public async Task<IActionResult> FacturaPdf(int id)
     {
@@ -315,7 +333,21 @@ public class ExportacionesController : ControllerBase
             $"Decision: {(string.IsNullOrEmpty(f.Decision) ? "-" : f.Decision)}",
             "Gracias por su preferencia"
         };
+        var qrTexto = $"Folio:{f.Folio}|RFC:{f.Rfc}|Monto:{f.Total}|Fecha:{f.Fecha:yyyy-MM-dd}";
+        var qr = new StringBuilder();
+        try
+        {
+            using var gen = new QRCoder.QRCodeGenerator();
+            using var data = gen.CreateQrCode(qrTexto, QRCoder.QRCodeGenerator.ECCLevel.M);
+            var n = data.ModuleMatrix.Count;
+            var mod = 3.0;
+            qr.Append(" 1 1 1 rg 430 600 90 90 re f 0 0 0 rg ");
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+                if (data.ModuleMatrix[y][x]) qr.Append($"{430 + x * mod} {600 + (n - y) * mod} {mod} {mod} re f ");
+        }
+        catch { }
         var content = new StringBuilder();
+        content.Append(qr);
         content.Append("BT /F1 20 Tf 56 780 Td ");
         content.Append($"({Pdf(lineas[0])}) Tj ");
         content.Append("/F1 12 Tf ");

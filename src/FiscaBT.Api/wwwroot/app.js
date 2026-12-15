@@ -97,7 +97,8 @@ async function initApp() {
   $("usuariosBtn").hidden = !isAdmin();
   $("respaldoCompletoBtn").hidden = !isAdmin();
   $("empresaBtn").hidden = !isAdmin();
-  await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda()]);
+  $("apiKeysBtn").hidden = !isAdmin();
+  await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda(), loadProveedores(), loadGastos(), loadProductos(), loadCuentas(), loadEmpresas(), loadNotificaciones()]);
 }
 
 async function loadDashboard() {
@@ -202,6 +203,7 @@ window.verCliente = async id => {
       div.innerHTML = `<b>${h.cliente.nombre}</b> (${h.cliente.rfc})<br>Sin facturas todavía`;
       return;
     }
+    div.innerHTML += `<br><button type="button" onclick="verAdjuntosComentarios('Cliente',${id})">Archivos/Comentarios</button>`;
     const lista = h.facturas.map(f => `<tr><td>${f.folio}</td><td>${String(f.fecha).slice(0, 10)}</td><td>${money(f.total)}</td><td>${money(f.neto)}</td></tr>`).join("");
     div.innerHTML = `<b>${h.cliente.nombre}</b> (${h.cliente.rfc})<br>Email: ${h.cliente.email || "-"} · Teléfono: ${h.cliente.telefono || "-"} · Notas: ${h.cliente.notas || "-"}<br>Total facturado: ${money(h.totalFacturado)}<br>Total pagado: ${money(h.totalPagado || 0)}<br>Total pendiente: ${money(h.totalPendiente || 0)}<br>Total neto recibido: ${money(h.totalNetoRecibido)}<br>Cantidad de facturas: ${h.cantidadFacturas}<br>Última factura: ${h.ultimaFactura ? h.ultimaFactura.folio : "-"}<div class="table-wrap"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Total</th><th>Neto</th></tr></thead><tbody>${lista}</tbody></table></div>`;
   } catch (e) { showMsg(e.message); }
@@ -398,6 +400,8 @@ window.verFactura = async id => {
     $("descargarPdfBtn").dataset.facturaId = id;
     $("marcarPagadaBtn").hidden = isOperador();
     $("marcarPagadaBtn").dataset.facturaId = id;
+    $("qrDetalle").hidden = false;
+    $("qrDetalle").innerHTML = `<b>QR / UUID</b><br>UUID: ${f.folioFiscal || "-"}<br><img src="/api/Exportaciones/factura/${id}/qr-svg" width="120" height="120"><br><button type="button" onclick="verAdjuntosComentarios('Factura',${id})">Archivos/Comentarios</button>`;
     cargarComision(id);
     cargarAntifraude(id);
     cargarAbonos(id);
@@ -578,7 +582,10 @@ $("empresaBtn").addEventListener("click", async () => {
   }
 });
 $("empresaGuardarBtn").addEventListener("click", async () => {
-  try { await api("/api/Admin/empresa", { method: "PUT", body: JSON.stringify({ nombre: $("empresaNombre").value, rfc: $("empresaRfc").value, direccion: $("empresaDireccion").value, telefono: $("empresaTelefono").value, email: $("empresaEmail").value }) }); showMsg("Empresa guardada"); } catch (e) { showMsg(e.message); }
+  try { await api("/api/Admin/empresa", { method: "PUT", body: JSON.stringify({ nombre: $("empresaNombre").value, rfc: $("empresaRfc").value, direccion: $("empresaDireccion").value, telefono: $("empresaTelefono").value, email: $("empresaEmail").value, logo: $("empresaLogo").value }) }); showMsg("Empresa guardada"); } catch (e) { showMsg(e.message); }
+});
+$("empresaNuevaBtn").addEventListener("click", async () => {
+  try { const r = await api("/api/Admin/empresas", { method: "POST", body: JSON.stringify({ nombre: $("empresaNombre").value || "Nueva Empresa", rfc: $("empresaRfc").value, direccion: $("empresaDireccion").value, telefono: $("empresaTelefono").value, email: $("empresaEmail").value, logo: $("empresaLogo").value }) }); localStorage.setItem("fisca_empresa", r.id); await loadEmpresas(); showMsg("Empresa creada"); } catch (e) { showMsg(e.message); }
 });
 
 $("reportePdfBtn").addEventListener("click", async () => {
@@ -592,6 +599,90 @@ $("imprimirFacturasBtn").addEventListener("click", () => window.print());
 $("actualizarDatosBtn").addEventListener("click", async () => {
   try { await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadGraficas(), loadAlertas(), loadCobro(), loadReporteMensual(), loadCotizaciones(), loadRecurrentes(), loadAgenda()]); showMsg("Datos actualizados"); } catch (e) { showMsg(e.message); }
 });
+
+let proveedoresCache = [];
+async function loadProveedores() {
+  proveedoresCache = await api("/api/Proveedores");
+  $("proveedoresBody").innerHTML = proveedoresCache.map(p => `<tr><td>${p.nombre}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.telefono}</td></tr>`).join("");
+  $("gastoProveedor").innerHTML = proveedoresCache.map(p => `<option value="${p.id}">${p.nombre}</option>`).join("");
+}
+$("proveedorForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Proveedores", { method: "POST", body: JSON.stringify({ nombre: $("proveedorNombre").value, rfc: $("proveedorRfc").value, email: $("proveedorEmail").value, telefono: $("proveedorTelefono").value }) }); $("proveedorForm").reset(); await loadProveedores(); } catch (err) { showMsg(err.message); } });
+
+async function loadGastos() {
+  const data = await api("/api/Gastos");
+  $("gastosBody").innerHTML = data.map(g => `<tr><td>${String(g.fecha).slice(0, 10)}</td><td>${g.proveedor ? g.proveedor.nombre : g.proveedorId}</td><td>${g.concepto}</td><td>${money(g.monto)}</td><td>${g.estado}</td><td>${g.estado === "Pendiente" && !isOperador() ? `<button type="button" onclick="marcarGastoPagado(${g.id})">Marcar como Pagado</button>` : ""} <button type="button" onclick="verAdjuntosComentarios('Gasto',${g.id})">Archivos/Comentarios</button></td></tr>`).join("");
+  $("porPagarBody").innerHTML = data.filter(g => g.estado === "Pendiente").map(g => `<tr><td>${g.concepto}</td><td>${money(g.monto)}</td><td>${isOperador() ? "" : `<button type="button" onclick="marcarGastoPagado(${g.id})">Marcar como Pagado</button>`}</td></tr>`).join("") || `<tr><td colspan="3">Sin cuentas por pagar</td></tr>`;
+  const res = await api("/api/Reportes/gastos-resumen");
+  const extra = [["Total Gastos del mes", money(res.totalGastosMes)], ["Total por Pagar", money(res.totalPorPagar)], ["Utilidad (Facturado - Gastos)", money(res.utilidad)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  if ($("flujoCajaCards")) $("flujoCajaCards").innerHTML += extra;
+}
+window.marcarGastoPagado = async id => { try { await api("/api/Gastos/" + id + "/marcar-pagado", { method: "POST", body: JSON.stringify({ cuentaId: null }) }); await loadGastos(); } catch (e) { showMsg(e.message); } };
+$("gastoForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Gastos", { method: "POST", body: JSON.stringify({ proveedorId: Number($("gastoProveedor").value), concepto: $("gastoConcepto").value, monto: Number($("gastoMonto").value), categoria: $("gastoCategoria").value, metodoPago: $("gastoMetodo").value }) }); $("gastoForm").reset(); await loadGastos(); } catch (err) { showMsg(err.message); } });
+
+async function loadProductos() {
+  const data = await api("/api/Productos");
+  $("productosBody").innerHTML = data.map(p => `<tr${p.stock <= p.stockMinimo ? ' style="background:#fdecea"' : ""}><td>${p.nombre}</td><td>${p.sku}</td><td>${money(p.precio)}</td><td>${p.stock}${p.stock <= p.stockMinimo ? " ⚠ Stock bajo" : ""}</td><td>${isOperador() ? "" : `<button type="button" onclick="ajustarStock(${p.id})">Ajustar Stock</button>`}</td></tr>`).join("");
+}
+window.ajustarStock = async id => { const cant = Number(prompt("Cantidad a sumar (negativo resta):", "1")); const motivo = prompt("Motivo:", "Ajuste manual") || ""; try { await api("/api/Productos/" + id + "/ajustar-stock", { method: "POST", body: JSON.stringify({ cantidad: cant, motivo }) }); await loadProductos(); } catch (e) { showMsg(e.message); } };
+$("productoForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Productos", { method: "POST", body: JSON.stringify({ nombre: $("productoNombre").value, sku: $("productoSku").value, precio: Number($("productoPrecio").value), stock: Number($("productoStock").value), stockMinimo: Number($("productoMinimo").value) }) }); $("productoForm").reset(); await loadProductos(); } catch (err) { showMsg(err.message); } });
+
+async function loadCuentas() {
+  const cuentas = await api("/api/Cuentas");
+  $("cuentasLista").innerHTML = cuentas.map(c => `<div>${c.nombre} (${c.banco}): ${money(c.saldoActual)}</div>`).join("");
+  const movs = await api("/api/Movimientos");
+  $("movimientosLista").innerHTML = movs.map(m => `<div>${String(m.fecha).slice(0, 10)} · ${m.descripcion} · ${money(m.monto)}</div>`).join("");
+}
+$("cuentaForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Cuentas", { method: "POST", body: JSON.stringify({ nombre: $("cuentaNombre").value, banco: $("cuentaBanco").value, saldoInicial: Number($("cuentaSaldo").value) }) }); $("cuentaForm").reset(); await loadCuentas(); } catch (err) { showMsg(err.message); } });
+
+async function loadEmpresas() {
+  const data = await api("/api/Admin/empresas");
+  const actual = Number(localStorage.getItem("fisca_empresa") || "1");
+  $("empresaSelect").innerHTML = (data.length ? data : [{ id: 1, nombre: "FiscaBT" }]).map(e => `<option value="${e.id}" ${e.id === actual ? "selected" : ""}>${e.nombre}</option>`).join("");
+  if (isAdmin()) {
+    const extra = document.createElement("div");
+  }
+}
+$("empresaSelect").addEventListener("change", () => { localStorage.setItem("fisca_empresa", $("empresaSelect").value); location.reload(); });
+
+async function loadNotificaciones() {
+  const data = await api("/api/Notificaciones");
+  $("alertasCount").textContent = data.filter(n => !n.leida).length;
+  $("alertasLista").innerHTML = data.map(n => `<div>${n.mensaje}</div>`).join("") + `<button type="button" onclick="marcarLeidas()">Marcar todas como leídas</button>`;
+}
+window.marcarLeidas = async () => { try { await api("/api/Notificaciones/marcar-leidas", { method: "POST", body: "{}" }); await loadNotificaciones(); } catch (e) { showMsg(e.message); } };
+
+window.verAdjuntosComentarios = async (tipo, id) => {
+  const div = $("qrDetalle");
+  div.hidden = false;
+  const archivos = await api("/api/Archivos/" + tipo + "/" + id);
+  const comentarios = await api("/api/Comentarios?tipo=" + encodeURIComponent(tipo) + "&id=" + id);
+  div.innerHTML = `<b>Archivos</b><div>${archivos.map(a => `<div>${a.nombreArchivo} <a href="/api/Archivos/descargar/${a.id}">Descargar</a> ${isAdmin() ? `<button type="button" onclick="borrarArchivo(${a.id},'${tipo}',${id})">Eliminar</button>` : ""}</div>`).join("") || "Sin archivos"}</div><div class="row wrap"><input id="adjuntoArchivo" type="file"><button type="button" onclick="subirAdjunto('${tipo}',${id})">Subir</button></div><b>Comentarios</b><div>${comentarios.map(c => `<div>${String(c.fecha).slice(0, 19).replace("T", " ")} · ${c.usuario}: ${c.texto} ${isAdmin() ? `<button type="button" onclick="borrarComentario(${c.id},'${tipo}',${id})">Eliminar comentario</button>` : ""}</div>`).join("") || "Sin comentarios"}</div><div class="row wrap"><input id="comentarioTexto" placeholder="Escribe un comentario"><button type="button" onclick="crearComentario('${tipo}',${id})">Comentar</button></div>`;
+};
+window.subirAdjunto = async (tipo, id) => {
+  const file = $("adjuntoArchivo").files[0]; if (!file) return;
+  const form = new FormData(); form.append("archivo", file);
+  const res = await fetch("/api/Archivos/" + tipo + "/" + id, { method: "POST", credentials: "same-origin", body: form });
+  if (!res.ok) { showMsg(await res.text()); return; }
+  verAdjuntosComentarios(tipo, id);
+};
+window.borrarArchivo = async (aid, tipo, id) => { try { await api("/api/Archivos/" + aid, { method: "DELETE" }); verAdjuntosComentarios(tipo, id); } catch (e) { showMsg(e.message); } };
+window.crearComentario = async (tipo, id) => { try { await api("/api/Comentarios", { method: "POST", body: JSON.stringify({ tipo, entidadId: id, texto: $("comentarioTexto").value }) }); verAdjuntosComentarios(tipo, id); } catch (e) { showMsg(e.message); } };
+window.borrarComentario = async (cid, tipo, id) => { try { await api("/api/Comentarios/" + cid, { method: "DELETE" }); verAdjuntosComentarios(tipo, id); } catch (e) { showMsg(e.message); } };
+
+$("apiKeysBtn").addEventListener("click", async () => {
+  const panel = $("apiKeysPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) {
+    const keys = await api("/api/Admin/api-keys");
+    $("apiKeysLista").innerHTML = keys.map(k => `<div>${k.nombre} · ${String(k.fechaCreacion).slice(0, 10)} · ${k.activa ? "Activa" : "Inactiva"}</div>`).join("");
+    const webs = await api("/api/Admin/webhooks");
+    $("webhooksLista").innerHTML = webs.map(w => `<div>${w.url} · ${w.evento}</div>`).join("");
+  }
+});
+$("apiKeyCrearBtn").addEventListener("click", async () => {
+  try { const r = await api("/api/Admin/api-keys", { method: "POST", body: JSON.stringify({ nombre: $("apiKeyNombre").value || "API Key" }) }); $("apiKeysLista").innerHTML = `<div>Copia tu API Key ahora: <b>${r.apiKey}</b></div>`; prompt("Copia tu API Key:", r.apiKey); } catch (e) { showMsg(e.message); }
+});
+$("webhookCrearBtn").addEventListener("click", async () => { try { await api("/api/Admin/webhooks", { method: "POST", body: JSON.stringify({ url: $("webhookUrl").value, evento: "factura.creada" }) }); showMsg("Webhook registrado (solo guardado)"); } catch (e) { showMsg(e.message); } });
 
 $("subirConciliacionBtn").addEventListener("click", async () => {
   const file = $("conciliacionArchivo").files[0];
