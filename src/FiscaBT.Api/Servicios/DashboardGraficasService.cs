@@ -17,14 +17,30 @@ public static class DashboardGraficasService
             var mes = inicio.AddMonths(i);
             var delMes = facturas.Where(f => f.Fecha.Year == mes.Year && f.Fecha.Month == mes.Month).ToList();
             var ids = delMes.Select(f => f.Id).ToHashSet();
-            var coms = comisiones.Where(c => ids.Contains(c.FacturaId)).ToList();
+            var porComision = comisiones.Where(c => ids.Contains(c.FacturaId)).ToDictionary(c => c.FacturaId);
+            decimal totalComisiones = 0m;
+            decimal totalNeto = 0m;
+            foreach (var f in delMes)
+            {
+                if (porComision.TryGetValue(f.Id, out var c))
+                {
+                    totalComisiones += c.MontoComision;
+                    totalNeto += c.NetoComercio;
+                }
+                else
+                {
+                    var calc = CalculosFinancieros.CalcularComision(f.Total);
+                    totalComisiones += calc.MontoComision;
+                    totalNeto += calc.NetoComercio;
+                }
+            }
             meses.Add(new MesGrafica(
                 mes.Year,
                 mes.Month,
                 delMes.Sum(f => f.Total),
-                coms.Sum(c => c.MontoComision),
+                totalComisiones,
                 delMes.Sum(f => f.Iva),
-                coms.Sum(c => c.NetoComercio)));
+                totalNeto));
         }
         return meses;
     }

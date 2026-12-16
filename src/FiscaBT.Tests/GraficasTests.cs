@@ -27,6 +27,21 @@ public class GraficasTests
     }
 
     [Fact]
+    public void Ultimos6Meses_SinComisionGuardada_CalculaNetoAlVuelo()
+    {
+        var facturas = new List<FacturaDashboard>
+        {
+            new(1, "A", 1160m, new DateTime(2026, 12, 10), 160m)
+        };
+        var meses = DashboardGraficasService.Ultimos6Meses(facturas, new List<ComisionDashboard>(), new DateTime(2026, 12, 1));
+        var dic = meses.Single(m => m.Anio == 2026 && m.Mes == 12);
+        Assert.Equal(1160m, dic.Ingresos);
+        Assert.Equal(40.60m, dic.Comisiones);
+        Assert.Equal(1112.90m, dic.Neto);
+        Assert.True(meses.Where(m => !(m.Anio == 2026 && m.Mes == 12)).All(m => m.Ingresos == 0m));
+    }
+
+    [Fact]
     public void AgruparGastos_SumaPorCategoria()
     {
         var gastos = new List<(string, decimal)>
