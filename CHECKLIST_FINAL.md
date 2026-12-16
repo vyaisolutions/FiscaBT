@@ -35,3 +35,19 @@ final (SSL 000); Staging quedó corriendo con el código verificado.
   en UI y registra en Auditoría). Ejecutarlo requiere tu sesión de admin en el
   navegador: Dashboard > botón "Borrar datos de prueba" > confirmar. No se ejecutó
   desde aquí porque el password solo está en Azure App Settings.
+
+## Fix Ver reporte + UX movil/PC 2026-12-16
+
+- Ver reporte: ahora dibuja tabla Concepto/Valor (mismos datos del Excel), pone
+  estado "Cargando...", hace scroll a la sección y si falla muestra `alert`,
+  no queda en silencio.
+- Backend `Mensual`: la suma de Gastos ahora va protegida; si falla, devuelve
+  totales en 0 más campo Advertencia visible en UI.
+- Menú principal nuevo `#mainMenu` fijo abajo en grid: 2 columnas en móvil,
+  4 intermedias, 8 en PC. Botones con icono >= 44px: Dashboard, Clientes,
+  Facturas, Reportes, Reporte Mensual, Gastos, Auditoría, Probar todo.
+- Sin scroll horizontal: `overflow-x: hidden` global, tablas solo scroll
+  vertical, tablas como cards en <= 480px.
+- Verificado por curl en Staging: /health 200, HTML trae `mainMenu` y
+  `reporteMensualTabla`, CSS trae `overflow-x: hidden`, app.js trae handler del
+  menú y el alert de Ver reporte. Cache-busting ?v=4.
