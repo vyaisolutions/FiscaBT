@@ -35,6 +35,54 @@ function showMsg(t) {
   msg.classList.toggle("visible", !!texto);
   msg.setAttribute("role", "alert");
 }
+
+const MESES_COMPLETOS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+function cerrarMesAnio(excepto) {
+  document.querySelectorAll("[data-mesanio] .ma-pop").forEach(p => { if (p !== excepto) p.hidden = true; });
+}
+function initMesAnio() {
+  const hoy = new Date();
+  const mesActual = hoy.getMonth() + 1;
+  const anioActual = hoy.getFullYear();
+  document.querySelectorAll("[data-mesanio]").forEach(cont => {
+    const mesInput = cont.querySelectorAll("input[type=hidden]")[0];
+    const anioInput = cont.querySelectorAll("input[type=hidden]")[1];
+    if (!mesInput.value) mesInput.value = mesActual;
+    if (!anioInput.value) anioInput.value = anioActual;
+    const btnMes = cont.querySelector(".ma-mes-btn");
+    const btnAnio = cont.querySelector(".ma-anio-btn");
+    const popMes = cont.querySelector(".ma-pop-mes");
+    const popAnio = cont.querySelector(".ma-pop-anio");
+    function pintar() {
+      btnMes.textContent = "Mes: " + MESES_COMPLETOS[Number(mesInput.value) - 1] + " ▼";
+      btnAnio.textContent = "Año: " + anioInput.value + " ▼";
+      popMes.querySelectorAll(".ma-mes-opt").forEach((b, i) => {
+        b.classList.toggle("actual", i + 1 === mesActual && Number(anioInput.value) === anioActual);
+        b.classList.toggle("seleccionado", i + 1 === Number(mesInput.value));
+      });
+      popAnio.querySelectorAll(".ma-anio-opt").forEach(b => b.classList.toggle("seleccionado", Number(b.dataset.anio) === Number(anioInput.value)));
+    }
+    popMes.innerHTML = MESES_CORTOS.map((m, i) => `<button type="button" class="ma-mes-opt" data-mes="${i + 1}">${m}</button>`).join("");
+    let aniosHtml = "";
+    for (let a = anioActual; a >= anioActual - 9; a--) aniosHtml += `<button type="button" class="ma-anio-opt" data-anio="${a}">${a}</button>`;
+    popAnio.innerHTML = `<div class="ma-anios">${aniosHtml}</div><div class="ma-otro"><input type="number" class="ma-otro-input" placeholder="Otro año..."><button type="button" class="ma-otro-btn">Usar</button></div>`;
+    popMes.querySelectorAll(".ma-mes-opt").forEach(b => b.addEventListener("click", () => { mesInput.value = b.dataset.mes; popMes.hidden = true; pintar(); }));
+    popAnio.querySelectorAll(".ma-anio-opt").forEach(b => b.addEventListener("click", () => { anioInput.value = b.dataset.anio; popAnio.hidden = true; pintar(); }));
+    const otroInput = popAnio.querySelector(".ma-otro-input");
+    const usarOtro = () => { const v = Number(otroInput.value); if (v >= 1900 && v <= 2200) { anioInput.value = v; popAnio.hidden = true; pintar(); } };
+    popAnio.querySelector(".ma-otro-btn").addEventListener("click", usarOtro);
+    otroInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); usarOtro(); } });
+    btnMes.addEventListener("click", e => { e.stopPropagation(); const abrir = popMes.hidden; cerrarMesAnio(); popMes.hidden = !abrir; });
+    btnAnio.addEventListener("click", e => { e.stopPropagation(); const abrir = popAnio.hidden; cerrarMesAnio(); popAnio.hidden = !abrir; });
+    cont.addEventListener("click", e => e.stopPropagation());
+    cont._pintarMesAnio = pintar;
+    pintar();
+  });
+  document.addEventListener("click", () => cerrarMesAnio());
+}
+window.resetMesAnio = id => { const c = $(id); if (c && c._pintarMesAnio) { const hoy = new Date(); c.querySelectorAll("input[type=hidden]")[0].value = hoy.getMonth() + 1; c.querySelectorAll("input[type=hidden]")[1].value = hoy.getFullYear(); c._pintarMesAnio(); } };
+initMesAnio();
 if (localStorage.getItem("fisca_tema") === "oscuro") document.documentElement.dataset.tema = "oscuro";
 async function logout() {
   try { await fetch("/api/Auth/logout", { method: "POST", credentials: "same-origin" }); } catch { }
@@ -124,9 +172,8 @@ async function initApp() {
 }
 
 async function loadDashboard() {
-  const valor = $("dashboardMes").value;
   let query = "";
-  if (valor) { const [anio, mes] = valor.split("-"); query = `?anio=${anio}&mes=${Number(mes)}`; }
+  if (window._dashFiltroActivo) query = `?anio=${$("dashboardAnioNum").value}&mes=${Number($("dashboardMesNum").value)}`;
   const d = await api("/api/Reportes/dashboard" + query);
   $("dashboardCards").innerHTML = [["Total Facturado", money(d.totalFacturado)], ["Total Comisiones", money(d.totalComisiones)], ["Total Neto", money(d.totalNeto)], ["Antifraude Rechazadas", d.totalAntifraudeRechazadas]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   $("topClientesBody").innerHTML = d.topClientes.map(c => `<tr><td>${c.cliente}</td><td>${c.totalFacturas}</td><td>${money(c.totalFacturado)}</td></tr>`).join("") || `<tr><td colspan="3">Sin datos</td></tr>`;
@@ -284,8 +331,8 @@ $("probarTodoBtn").addEventListener("click", async () => {
   }
 });
 
-$("dashboardFiltrarBtn").addEventListener("click", () => loadDashboard().catch(e => showMsg(e.message)));
-$("dashboardLimpiarBtn").addEventListener("click", () => { $("dashboardMes").value = ""; loadDashboard().catch(e => showMsg(e.message)); });
+$("dashboardFiltrarBtn").addEventListener("click", () => { window._dashFiltroActivo = true; loadDashboard().catch(e => showMsg(e.message)); });
+$("dashboardLimpiarBtn").addEventListener("click", () => { window._dashFiltroActivo = false; resetMesAnio("selectorDashboard"); loadDashboard().catch(e => showMsg(e.message)); });
 
 async function loadReportes() {
   const r = await api("/api/Reportes/resumen");
@@ -777,7 +824,13 @@ let proveedoresCache = [];
 async function loadProveedores() {
   proveedoresCache = await api("/api/Proveedores");
   $("proveedoresBody").innerHTML = proveedoresCache.map(p => `<tr><td>${p.nombre}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.telefono}</td></tr>`).join("");
-  $("gastoProveedor").innerHTML = proveedoresCache.map(p => `<option value="${p.id}">${p.nombre}</option>`).join("");
+  if (proveedoresCache.length === 0) {
+    $("gastoProveedor").innerHTML = `<option value="">No hay proveedores - crea uno en Clientes</option>`;
+    $("gastoSubmitBtn").disabled = true;
+  } else {
+    $("gastoProveedor").innerHTML = proveedoresCache.map(p => `<option value="${p.id}">${p.nombre}</option>`).join("");
+    $("gastoSubmitBtn").disabled = false;
+  }
 }
 $("proveedorForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Proveedores", { method: "POST", body: JSON.stringify({ nombre: $("proveedorNombre").value, rfc: $("proveedorRfc").value, email: $("proveedorEmail").value, telefono: $("proveedorTelefono").value }) }); $("proveedorForm").reset(); await loadProveedores(); } catch (err) { showMsg(err.message); } });
 
@@ -790,7 +843,38 @@ async function loadGastos() {
   if ($("flujoCajaCards")) $("flujoCajaCards").innerHTML += extra;
 }
 window.marcarGastoPagado = async id => { try { await api("/api/Gastos/" + id + "/marcar-pagado", { method: "POST", body: JSON.stringify({ cuentaId: null }) }); await loadGastos(); } catch (e) { showMsg(e.message); } };
-$("gastoForm").addEventListener("submit", async e => { e.preventDefault(); try { await api("/api/Gastos", { method: "POST", body: JSON.stringify({ proveedorId: Number($("gastoProveedor").value), concepto: $("gastoConcepto").value, monto: Number($("gastoMonto").value), categoria: $("gastoCategoria").value, metodoPago: $("gastoMetodo").value }) }); $("gastoForm").reset(); await loadGastos(); } catch (err) { showMsg(err.message); } });
+function mostrarGastoMsg(texto, ok) {
+  const m = $("gastoMsg");
+  m.hidden = false;
+  m.textContent = texto;
+  m.className = "gasto-msg " + (ok ? "gasto-ok" : "gasto-error");
+  if (ok) setTimeout(() => { m.hidden = true; }, 3000);
+}
+$("gastoForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("gastoSubmitBtn");
+  if (!proveedoresCache || proveedoresCache.length === 0) { mostrarGastoMsg("No hay proveedores - crea uno en Clientes", false); return; }
+  if (!$("gastoProveedor").value) { mostrarGastoMsg("Falta seleccionar Proveedor", false); return; }
+  if (!$("gastoConcepto").value.trim()) { mostrarGastoMsg("Falta Concepto", false); return; }
+  if (!Number($("gastoMonto").value)) { mostrarGastoMsg("Falta Monto", false); return; }
+  if (!$("gastoCategoria").value.trim()) { mostrarGastoMsg("Falta Categoría", false); return; }
+  if (!$("gastoMetodo").value.trim()) { mostrarGastoMsg("Falta Método de pago", false); return; }
+  btn.disabled = true;
+  const textoOrig = btn.textContent;
+  btn.textContent = "Registrando...";
+  try {
+    await api("/api/Gastos", { method: "POST", body: JSON.stringify({ proveedorId: Number($("gastoProveedor").value), concepto: $("gastoConcepto").value.trim(), monto: Number($("gastoMonto").value), categoria: $("gastoCategoria").value.trim(), metodoPago: $("gastoMetodo").value.trim() }) });
+    $("gastoForm").reset();
+    await loadGastos();
+    mostrarGastoMsg("Gasto registrado", true);
+  } catch (err) {
+    mostrarGastoMsg(err.message || "No se pudo registrar el gasto", false);
+    showMsg(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = textoOrig;
+  }
+});
 
 async function loadProductos() {
   const data = await api("/api/Productos");

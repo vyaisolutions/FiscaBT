@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -91,7 +91,14 @@
   <section id="dashPanel">
     <h2>Dashboard</h2>
     <div class="row wrap">
-      <input id="dashboardMes" type="month">
+      <div class="mesanio" data-mesanio id="selectorDashboard">
+        <input id="dashboardMesNum" type="hidden">
+        <input id="dashboardAnioNum" type="hidden">
+        <button type="button" class="ma-btn ma-mes-btn">Mes: - ▼</button>
+        <button type="button" class="ma-btn ma-anio-btn">Año: - ▼</button>
+        <div class="ma-pop ma-pop-mes" hidden></div>
+        <div class="ma-pop ma-pop-anio" hidden></div>
+      </div>
       <button id="dashboardFiltrarBtn" type="button">Filtrar por mes</button>
       <button id="dashboardLimpiarBtn" type="button">Ver todo</button>
       <button id="probarTodoBtn" type="button" class="primary">Probar todo</button>
@@ -134,8 +141,14 @@
   <section class="card" id="reporteMensualSection">
     <h2>Reportes</h2>
     <div class="row wrap">
-      <input id="reporteMes" type="number" min="1" max="12" placeholder="Mes">
-      <input id="reporteAnio" type="number" placeholder="Año">
+      <div class="mesanio" data-mesanio id="selectorReporte">
+        <input id="reporteMes" type="hidden">
+        <input id="reporteAnio" type="hidden">
+        <button type="button" class="ma-btn ma-mes-btn">Mes: - ▼</button>
+        <button type="button" class="ma-btn ma-anio-btn">Año: - ▼</button>
+        <div class="ma-pop ma-pop-mes" hidden></div>
+        <div class="ma-pop ma-pop-anio" hidden></div>
+      </div>
       <button id="reporteVerBtn" type="button">Ver reporte</button>
       <button id="reporteExcelBtn" type="button" class="primary">Exportar Reporte a Excel</button>
       <button id="reportePdfBtn" type="button">Exportar Reporte a PDF</button>
@@ -156,7 +169,14 @@
     </div>
     <div class="card">
       <h2>Total por mes</h2>
-      <div class="row"><input id="anioInput" type="number" placeholder="Año, ej. 2026"><button id="anioBtn" type="button">Ver</button></div>
+      <div class="row"><div class="mesanio" data-mesanio id="selectorPorMes">
+        <input id="porMesMesNum" type="hidden">
+        <input id="anioInput" type="hidden">
+        <button type="button" class="ma-btn ma-mes-btn">Mes: - ▼</button>
+        <button type="button" class="ma-btn ma-anio-btn">Año: - ▼</button>
+        <div class="ma-pop ma-pop-mes" hidden></div>
+        <div class="ma-pop ma-pop-anio" hidden></div>
+      </div><button id="anioBtn" type="button">Ver</button></div>
       <div class="table-wrap"><table><thead><tr><th>Mes</th><th>Facturas</th><th>Facturado</th></tr></thead><tbody id="porMesBody"></tbody></table></div>
     </div>
   </section>
@@ -275,7 +295,8 @@
 
   <section class="card" id="gastosPanel">
     <h2>Gastos</h2>
-    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><input id="gastoCategoria" placeholder="Categoría"><input id="gastoMetodo" placeholder="Método de pago"><button type="submit" class="primary">Registrar gasto</button></form>
+    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><input id="gastoCategoria" placeholder="Categoría"><input id="gastoMetodo" placeholder="Método de pago"><button id="gastoSubmitBtn" type="submit" class="primary">Registrar gasto</button></form>
+    <p id="gastoMsg" class="gasto-msg" hidden></p>
     <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="gastosBody"></tbody></table></div>
   </section>
 
@@ -317,6 +338,6 @@
     <button class="menu-btn" id="menuProbarBtn">✅<span>Probar todo</span></button>
   </nav>
 </div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -219,6 +219,25 @@ button { min-height: 44px; }
 .table-wrap { overflow-x: hidden; overflow-y: auto; max-height: 70vh; }
 table { min-width: 0; table-layout: auto; }
 #probarTodoCuadro button { min-height: 48px; min-width: 120px; font-size: 16px; }
+.gasto-msg { font-weight: 700; padding: 10px 14px; border-radius: 10px; margin-top: 10px; }
+.gasto-msg.gasto-error { background: #FDECEC; border: 1px solid #F3B7BC; color: #7A1620; }
+.gasto-msg.gasto-ok { background: #EAF7F0; border: 1px solid #BFE6CE; color: #14532D; }
+.mesanio { position: relative; display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mesanio .ma-btn { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--navy); background: #fff; color: var(--navy); font-weight: 700; cursor: pointer; }
+.mesanio .ma-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 300; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 10px; max-width: 92vw; }
+.mesanio .ma-pop-mes { display: grid; grid-template-columns: repeat(3, minmax(64px, 1fr)); gap: 8px; width: 264px; }
+.mesanio .ma-pop[hidden] { display: none !important; }
+.mesanio .ma-mes-opt { min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; }
+.mesanio .ma-mes-opt.actual { background: #DBEAFE; border-color: #3B82F6; }
+.mesanio .ma-mes-opt.seleccionado { background: #1F9D66; border-color: #1F9D66; color: #fff; }
+.mesanio .ma-pop-anio { width: 220px; }
+.mesanio .ma-anios { display: grid; max-height: 240px; overflow-y: auto; gap: 6px; }
+.mesanio .ma-anio-opt { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; text-align: left; padding: 0 14px; }
+.mesanio .ma-anio-opt.seleccionado { background: #1F9D66; border-color: #1F9D66; color: #fff; }
+.mesanio .ma-otro { display: flex; gap: 6px; margin-top: 8px; }
+.mesanio .ma-otro input { flex: 1; min-width: 0; min-height: 44px; }
+.mesanio .ma-otro button { min-height: 44px; }
+@media (max-width: 480px) { .mesanio .ma-pop { position: fixed; left: 8px; right: 8px; top: auto; width: auto; max-width: none; } .mesanio .ma-pop-mes { width: auto; } }
 .charts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .charts-grid canvas { width: 100%; height: auto; }
 @media (max-width: 1100px) { .charts-grid { grid-template-columns: 1fr 1fr; } }
