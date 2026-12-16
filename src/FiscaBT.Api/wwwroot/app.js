@@ -397,9 +397,29 @@ async function loadReporteMensual() {
   const anio = Number($("reporteAnio").value || hoy.getFullYear());
   const d = await api(`/api/Reportes/mensual?anio=${anio}&mes=${mes}`);
   const comp = d.comparativaMesAnterior || {};
-  $("reporteMensualCards").innerHTML = [["Total facturado", money(d.totalFacturado)], ["Total IVA", money(d.totalIva)], ["Total comisiones", money(d.totalComisiones)], ["Total neto", money(d.totalNeto)], ["Facturas", d.cantidadFacturas], ["Clientes nuevos", d.cantidadClientesNuevos], ["Facturado este mes", money(comp.facturadoEsteMes || 0)], ["Mes anterior", money(comp.facturadoMesAnterior || 0)], ["% cambio", (comp.porcentajeCambio || 0) + "%"]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  const filas = [["Periodo", `${anio}-${String(mes).padStart(2, "0")}`], ["Total facturado", money(d.totalFacturado)], ["Total IVA", money(d.totalIva)], ["Total comisiones", money(d.totalComisiones)], ["Total neto", money(d.totalNeto)], ["Cantidad de facturas", d.cantidadFacturas ?? 0], ["Cantidad de clientes nuevos", d.cantidadClientesNuevos ?? 0]];
+  $("reporteMensualCards").innerHTML = [...filas, ["Facturado este mes", money(comp.facturadoEsteMes || 0)], ["Mes anterior", money(comp.facturadoMesAnterior || 0)], ["% cambio", (comp.porcentajeCambio || 0) + "%"]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  $("reporteMensualTabla").innerHTML = `<table><thead><tr><th>Concepto</th><th>Valor</th></tr></thead><tbody>` + filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("") + `</tbody></table>`;
+  if (d.advertencia) showMsg(d.advertencia);
+  return d;
 }
-$("reporteVerBtn").addEventListener("click", () => loadReporteMensual().catch(e => showMsg(e.message)));
+$("reporteVerBtn").addEventListener("click", async () => {
+  const btn = $("reporteVerBtn");
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Cargando...";
+  try {
+    await loadReporteMensual();
+    $("reporteMensualSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    const m = e.message || "Error desconocido";
+    showMsg(m);
+    alert("No se pudo cargar el reporte: " + m);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
 $("reporteExcelBtn").addEventListener("click", async () => {
   const hoy = new Date();
   const mes = Number($("reporteMes").value || (hoy.getMonth() + 1));
@@ -421,6 +441,17 @@ $("auditoriaBtn").addEventListener("click", async () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden) { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
 });
+
+document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.addEventListener("click", async () => {
+  const el = $(b.dataset.target);
+  if (!el) return;
+  el.hidden = false;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (b.dataset.target === "auditoriaPanel") { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
+  document.querySelectorAll("#mainMenu .menu-btn").forEach(x => x.classList.remove("activo"));
+  b.classList.add("activo");
+}));
+$("menuProbarBtn").addEventListener("click", () => $("probarTodoBtn").click());
 $("auditoriaBuscarBtn").addEventListener("click", () => loadAuditoria().catch(e => showMsg(e.message)));
 $("borrarPruebaBtn").addEventListener("click", async () => {
   if (!confirm("¿Estás seguro?")) return;

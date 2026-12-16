@@ -116,6 +116,16 @@ public class ReportesController : ControllerBase
         var facturas = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).ToListAsync();
         var ids = facturas.Select(f => f.Id).ToList();
         var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
+        decimal totalGastos = 0m;
+        string? advertencia = null;
+        try
+        {
+            totalGastos = await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m;
+        }
+        catch
+        {
+            advertencia = "No se pudieron sumar los gastos del mes; se muestran en 0.";
+        }
         return Ok(new
         {
             Anio = year,
@@ -126,9 +136,10 @@ public class ReportesController : ControllerBase
             TotalNeto = comisiones.Sum(c => c.NetoComercio),
             CantidadFacturas = facturas.Count,
             CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month),
-            TotalGastos = await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m,
+            TotalGastos = totalGastos,
             ComparativaMesAnterior = await Comparativa(year, month),
-            Utilidad = facturas.Sum(f => f.Total) - (await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m)
+            Utilidad = facturas.Sum(f => f.Total) - totalGastos,
+            Advertencia = advertencia
         });
     }
 
