@@ -127,6 +127,9 @@ public class AdminController : ControllerBase
     [HttpPost("borrar-datos-prueba")]
     public async Task<IActionResult> BorrarDatosPrueba()
     {
+        if (_env != null && _env.IsProduction())
+            return BadRequest("No disponible en Prod");
+
         var clientes = await _db.Clientes
             .Where(c => c.Nombre.Contains("Demo") || c.Nombre.Contains("Prueba") || c.Nombre.Contains("Test") ||
                         c.Nombre.Contains("demo") || c.Nombre.Contains("prueba") || c.Nombre.Contains("test") ||
@@ -225,10 +228,17 @@ public class AdminController : ControllerBase
                 var (iva, total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(d.Subtotal);
                 f = new FiscaBT.Api.Models.Factura
                 {
-                    ClienteId = cliente.Id, Folio = d.Folio, Subtotal = d.Subtotal, Iva = iva, Total = total,
-                    Fecha = d.Fecha, EstadoCobro = d.Estado, Status = d.Estado,
+                    ClienteId = cliente.Id,
+                    Folio = d.Folio,
+                    Subtotal = d.Subtotal,
+                    Iva = iva,
+                    Total = total,
+                    Fecha = d.Fecha,
+                    EstadoCobro = d.Estado,
+                    Status = d.Estado,
                     FechaPago = d.Estado == "Pagada" ? d.Fecha : null,
-                    FechaVencimiento = d.Fecha.AddDays(15), FolioFiscal = Guid.NewGuid().ToString()
+                    FechaVencimiento = d.Fecha.AddDays(15),
+                    FolioFiscal = Guid.NewGuid().ToString()
                 };
                 _db.Facturas.Add(f); nFac++;
             }
