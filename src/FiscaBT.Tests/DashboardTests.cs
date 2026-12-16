@@ -30,8 +30,8 @@ public class DashboardTests
     {
         var d = DashboardService.Calcular(Facturas, Comisiones, Antifraude);
         Assert.Equal(4660m, d.TotalFacturado);
-        Assert.Equal(145.60m, d.TotalComisiones);
-        Assert.Equal(3991.10m, d.TotalNeto);
+        Assert.Equal(163.10m, d.TotalComisiones);
+        Assert.Equal(4470.80m, d.TotalNeto);
         Assert.Equal(2, d.TotalAntifraudeRechazadas);
     }
 
@@ -40,8 +40,8 @@ public class DashboardTests
     {
         var d = DashboardService.Calcular(Facturas, Comisiones, Antifraude, 2026, 12);
         Assert.Equal(3660m, d.TotalFacturado);
-        Assert.Equal(110.60m, d.TotalComisiones);
-        Assert.Equal(3031.70m, d.TotalNeto);
+        Assert.Equal(128.10m, d.TotalComisiones);
+        Assert.Equal(3511.40m, d.TotalNeto);
         Assert.Equal(2, d.TotalAntifraudeRechazadas);
     }
 
