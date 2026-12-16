@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using FiscaBT.Api.Data;
 
 namespace FiscaBT.Api.Controllers;
@@ -12,7 +13,8 @@ namespace FiscaBT.Api.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly FiscaDbContext _db;
-    public AdminController(FiscaDbContext db) => _db = db;
+    private readonly IWebHostEnvironment? _env;
+    public AdminController(FiscaDbContext db, IWebHostEnvironment? env = null) { _db = db; _env = env; }
 
     [HttpGet("empresa")]
     public async Task<IActionResult> Empresa()
@@ -31,12 +33,28 @@ public class AdminController : ControllerBase
         return Ok(e);
     }
 
+    private static string? ValidarEmpresa(FiscaBT.Api.Models.Empresa datos)
+    {
+        if (string.IsNullOrWhiteSpace(datos.Nombre)) return "Falta Nombre";
+        var rfc = (datos.Rfc ?? "").Trim();
+        if (rfc.Length < 12 || rfc.Length > 13) return "RFC debe tener 12-13 caracteres";
+        var tel = new string((datos.Telefono ?? "").Where(char.IsDigit).ToArray());
+        if (tel.Length != 10) return "Teléfono debe tener 10 dígitos";
+        var email = (datos.Email ?? "").Trim();
+        try { _ = new System.Net.Mail.MailAddress(email); }
+        catch { return "Email no válido"; }
+        if (string.IsNullOrWhiteSpace(datos.Direccion)) return "Falta Dirección";
+        return null;
+    }
+
     [HttpPut("empresa")]
     public async Task<IActionResult> GuardarEmpresa(FiscaBT.Api.Models.Empresa datos)
     {
+        var error = ValidarEmpresa(datos);
+        if (error != null) return BadRequest(error);
         var e = await _db.Empresas.FirstOrDefaultAsync();
         if (e == null) { e = new FiscaBT.Api.Models.Empresa(); _db.Empresas.Add(e); }
-        e.Nombre = datos.Nombre; e.Rfc = datos.Rfc; e.Direccion = datos.Direccion; e.Telefono = datos.Telefono; e.Email = datos.Email;
+        e.Nombre = datos.Nombre; e.Rfc = datos.Rfc; e.Direccion = datos.Direccion; e.Telefono = datos.Telefono; e.Email = datos.Email; e.Logo = datos.Logo;
         await _db.SaveChangesAsync();
         return Ok(e);
     }
@@ -111,16 +129,28 @@ public class AdminController : ControllerBase
     {
         var clientes = await _db.Clientes
             .Where(c => c.Nombre.Contains("Demo") || c.Nombre.Contains("Prueba") || c.Nombre.Contains("Test") ||
-                        c.Nombre.Contains("demo") || c.Nombre.Contains("prueba") || c.Nombre.Contains("test"))
+                        c.Nombre.Contains("demo") || c.Nombre.Contains("prueba") || c.Nombre.Contains("test") ||
+                        c.Nombre.Contains("PRUEBA") || c.Rfc.StartsWith("CPRU"))
             .ToListAsync();
         var ids = clientes.Select(c => c.Id).ToList();
-        var facturas = await _db.Facturas.Where(f => ids.Contains(f.ClienteId)).ToListAsync();
+        var facturas = await _db.Facturas.Where(f => ids.Contains(f.ClienteId) || f.Folio.StartsWith("PRUEBA-")).ToListAsync();
         var facturaIds = facturas.Select(f => f.Id).ToList();
+        _db.Abonos.RemoveRange(await _db.Abonos.Where(a => facturaIds.Contains(a.FacturaId)).ToListAsync());
+        _db.NotasCredito.RemoveRange(await _db.NotasCredito.Where(n => facturaIds.Contains(n.FacturaId)).ToListAsync());
         _db.Comisiones.RemoveRange(await _db.Comisiones.Where(c => facturaIds.Contains(c.FacturaId)).ToListAsync());
         _db.Antifraude.RemoveRange(await _db.Antifraude.Where(a => facturaIds.Contains(a.FacturaId)).ToListAsync());
         _db.Conciliacion.RemoveRange(await _db.Conciliacion.Where(c => c.FacturaId != null && facturaIds.Contains(c.FacturaId.Value)).ToListAsync());
         _db.Facturas.RemoveRange(facturas);
         _db.Clientes.RemoveRange(clientes);
+        var proveedoresPrueba = await _db.Proveedores.Where(p => p.Nombre.Contains("PRUEBA")).ToListAsync();
+        var proveedorIds = proveedoresPrueba.Select(p => p.Id).ToList();
+        _db.Gastos.RemoveRange(await _db.Gastos.Where(g => proveedorIds.Contains(g.ProveedorId) || g.Concepto.Contains("PRUEBA")).ToListAsync());
+        _db.Proveedores.RemoveRange(proveedoresPrueba);
+        var empresa = await _db.Empresas.FirstOrDefaultAsync();
+        if (empresa != null && empresa.Rfc == "VYAS260101ABC")
+        {
+            empresa.Nombre = "FiscaBT"; empresa.Rfc = ""; empresa.Direccion = ""; empresa.Telefono = ""; empresa.Email = ""; empresa.Logo = "";
+        }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
             Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
@@ -131,6 +161,123 @@ public class AdminController : ControllerBase
         });
         await _db.SaveChangesAsync();
         return Ok(new { clientesBorrados = clientes.Count, facturasBorradas = facturas.Count });
+    }
+
+    [HttpPost("seed-prueba")]
+    public async Task<IActionResult> SeedPrueba()
+    {
+        if (_env != null && _env.IsProduction())
+            return BadRequest("No disponible en Prod");
+        var creados = new { proveedores = 0, clientes = 0, facturas = 0, gastos = 0, pagos = 0 };
+        var nProv = 0; var nCli = 0; var nFac = 0; var nGas = 0; var nPag = 0;
+
+        var empresa = await _db.Empresas.FirstOrDefaultAsync();
+        if (empresa == null) { empresa = new FiscaBT.Api.Models.Empresa(); _db.Empresas.Add(empresa); }
+        if (empresa.Rfc != "VYAS260101ABC")
+        {
+            empresa.Nombre = "VyAISolutions"; empresa.Rfc = "VYAS260101ABC";
+            empresa.Direccion = "Santa Yolanda 123"; empresa.Telefono = "8135789560"; empresa.Email = "contacto@vyasolutions.com";
+        }
+
+        var proveedoresDatos = new[]
+        {
+            (Nombre: "[PRUEBA] Office Depot", Rfc: "ODM260101AA1"),
+            (Nombre: "[PRUEBA] Amazon México", Rfc: "AMZ260101BB2"),
+            (Nombre: "[PRUEBA] Telcel", Rfc: "TEL260101CC3")
+        };
+        var proveedores = new List<FiscaBT.Api.Models.Proveedor>();
+        foreach (var d in proveedoresDatos)
+        {
+            var p = await _db.Proveedores.FirstOrDefaultAsync(x => x.Nombre == d.Nombre);
+            if (p == null) { p = new FiscaBT.Api.Models.Proveedor { Nombre = d.Nombre, Rfc = d.Rfc }; _db.Proveedores.Add(p); nProv++; }
+            proveedores.Add(p);
+        }
+        await _db.SaveChangesAsync();
+
+        var clientesDatos = new[]
+        {
+            (Nombre: "[PRUEBA] Cliente Prueba 1", Rfc: "CPRU260101AAA"),
+            (Nombre: "[PRUEBA] Cliente Prueba 2", Rfc: "CPRU260101BBB"),
+            (Nombre: "[PRUEBA] Cliente Prueba 3", Rfc: "CPRU260101CCC")
+        };
+        var clientes = new List<FiscaBT.Api.Models.Cliente>();
+        foreach (var d in clientesDatos)
+        {
+            var c = await _db.Clientes.FirstOrDefaultAsync(x => x.Rfc == d.Rfc);
+            if (c == null) { c = new FiscaBT.Api.Models.Cliente { Nombre = d.Nombre, Rfc = d.Rfc, Email = "prueba@test.com", CreadoEn = new DateTime(2026, 12, 2) }; _db.Clientes.Add(c); nCli++; }
+            clientes.Add(c);
+        }
+        await _db.SaveChangesAsync();
+
+        var facturasDatos = new[]
+        {
+            (Folio: "PRUEBA-001", Cliente: 0, Subtotal: 1000m, Estado: "Pagada", Fecha: new DateTime(2026, 12, 10)),
+            (Folio: "PRUEBA-002", Cliente: 1, Subtotal: 5000m, Estado: "Pendiente", Fecha: new DateTime(2026, 12, 11)),
+            (Folio: "PRUEBA-003", Cliente: 2, Subtotal: 2000m, Estado: "Pagada", Fecha: new DateTime(2026, 12, 12))
+        };
+        var facturasCreadas = new List<FiscaBT.Api.Models.Factura>();
+        foreach (var d in facturasDatos)
+        {
+            var cliente = clientes[d.Cliente];
+            var f = await _db.Facturas.FirstOrDefaultAsync(x => x.Folio == d.Folio && x.ClienteId == cliente.Id);
+            if (f == null)
+            {
+                var (iva, total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(d.Subtotal);
+                f = new FiscaBT.Api.Models.Factura
+                {
+                    ClienteId = cliente.Id, Folio = d.Folio, Subtotal = d.Subtotal, Iva = iva, Total = total,
+                    Fecha = d.Fecha, EstadoCobro = d.Estado, Status = d.Estado,
+                    FechaPago = d.Estado == "Pagada" ? d.Fecha : null,
+                    FechaVencimiento = d.Fecha.AddDays(15), FolioFiscal = Guid.NewGuid().ToString()
+                };
+                _db.Facturas.Add(f); nFac++;
+            }
+            facturasCreadas.Add(f);
+        }
+        await _db.SaveChangesAsync();
+
+        var gastosDatos = new[]
+        {
+            (Proveedor: 0, Concepto: "[PRUEBA] Papelería", Monto: 500m, Categoria: "Papelería"),
+            (Proveedor: 2, Concepto: "[PRUEBA] Internet", Monto: 1200m, Categoria: "Internet"),
+            (Proveedor: 1, Concepto: "[PRUEBA] Papelería Amazon", Monto: 800m, Categoria: "Papelería")
+        };
+        foreach (var d in gastosDatos)
+        {
+            var prov = proveedores[d.Proveedor];
+            if (!await _db.Gastos.AnyAsync(g => g.Concepto == d.Concepto && g.ProveedorId == prov.Id))
+            {
+                _db.Gastos.Add(new FiscaBT.Api.Models.Gasto { ProveedorId = prov.Id, Concepto = d.Concepto, Monto = d.Monto, Categoria = d.Categoria, MetodoPago = "Tarjeta", Estado = "Pendiente", Fecha = new DateTime(2026, 12, 12) });
+                nGas++;
+            }
+        }
+        await _db.SaveChangesAsync();
+
+        var primera = facturasCreadas[0];
+        if (!await _db.Abonos.AnyAsync(a => a.FacturaId == primera.Id))
+        {
+            _db.Abonos.Add(new FiscaBT.Api.Models.Abono { FacturaId = primera.Id, Monto = primera.Total, Fecha = new DateTime(2026, 12, 12), Metodo = "Transferencia" });
+            nPag++;
+        }
+        await _db.SaveChangesAsync();
+
+        var totalCreados = nProv + nCli + nFac + nGas + nPag;
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Accion = "SEED_PRUEBA",
+            Detalle = $"Prov {nProv} Cli {nCli} Fac {nFac} Gas {nGas} Pag {nPag}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        creados = new { proveedores = nProv, clientes = nCli, facturas = nFac, gastos = nGas, pagos = nPag };
+        return Ok(new
+        {
+            mensaje = totalCreados == 0 ? "Ya tienes datos de prueba" : "Datos de prueba cargados",
+            yaExistian = totalCreados == 0,
+            creados
+        });
     }
 
     [HttpGet("backup-db")]

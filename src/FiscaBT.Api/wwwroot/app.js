@@ -164,6 +164,8 @@ async function initApp() {
   }
   $("auditoriaBtn").hidden = !isAdmin();
   $("borrarPruebaBtn").hidden = !isAdmin();
+  $("cargarPruebaBtn").hidden = !isAdmin();
+  if (location.hostname.includes("fiscabt-prod")) { $("cargarPruebaBtn").disabled = true; $("cargarPruebaBtn").textContent = "No disponible en Prod"; }
   $("usuariosBtn").hidden = !isAdmin();
   $("respaldoCompletoBtn").hidden = !isAdmin();
   $("empresaBtn").hidden = !isAdmin();
@@ -388,13 +390,21 @@ window.editarCliente = id => {
 $("clienteCancel").addEventListener("click", () => { $("clienteForm").reset(); $("clienteId").value = ""; $("clienteCancel").hidden = true; });
 $("clienteForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const body = { nombre: $("clienteNombre").value, rfc: $("clienteRfc").value, email: $("clienteEmail").value, telefono: $("clienteTelefono").value, notas: $("clienteNotas").value };
+  const btn = $("clienteSubmitBtn");
+  if (!$("clienteNombre").value.trim()) { msgLocal("clienteMsg", "Falta Nombre", false); return; }
+  const rfcLen = $("clienteRfc").value.trim().length;
+  if (rfcLen < 12 || rfcLen > 13) { msgLocal("clienteMsg", "RFC debe tener 12-13 caracteres", false); return; }
+  if (!emailValido($("clienteEmail").value)) { msgLocal("clienteMsg", "Email no válido", false); return; }
+  const body = { nombre: $("clienteNombre").value.trim(), rfc: $("clienteRfc").value.trim(), email: $("clienteEmail").value.trim(), telefono: $("clienteTelefono").value, notas: $("clienteNotas").value };
+  const restaurar = botonGuardando(btn);
   try {
     if ($("clienteId").value) await api("/api/Clientes/" + $("clienteId").value, { method: "PUT", body: JSON.stringify({ id: Number($("clienteId").value), ...body }) });
     else await api("/api/Clientes", { method: "POST", body: JSON.stringify(body) });
     $("clienteForm").reset(); $("clienteId").value = ""; $("clienteCancel").hidden = true;
-    await Promise.all([loadClientes(), loadReportes()]); showMsg("");
-  } catch (err) { showMsg(err.message); }
+    await Promise.all([loadClientes(), loadReportes()]);
+    msgLocal("clienteMsg", "Cliente guardado", true);
+  } catch (err) { msgLocal("clienteMsg", err.message || "No se pudo guardar el cliente", false); }
+  finally { restaurar(); }
 });
 window.borrarCliente = async id => { if (!confirm("¿Borrar este cliente?")) return; try { await api("/api/Clientes/" + id, { method: "DELETE" }); await Promise.all([loadClientes(), loadFacturas(), loadReportes()]); } catch (e) { showMsg(e.message); } };
 
@@ -584,12 +594,23 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
 }));
 $("menuProbarBtn").addEventListener("click", () => $("probarTodoBtn").click());
 $("auditoriaBuscarBtn").addEventListener("click", () => loadAuditoria().catch(e => showMsg(e.message)));
+$("cargarPruebaBtn").addEventListener("click", async () => {
+  const btn = $("cargarPruebaBtn");
+  if (location.hostname.includes("fiscabt-prod")) { showMsg("No disponible en Prod"); return; }
+  const restaurar = botonGuardando(btn);
+  try {
+    const r = await api("/api/Admin/seed-prueba", { method: "POST", body: "{}" });
+    showMsg(r.mensaje + ": " + r.creados.proveedores + " proveedores, " + r.creados.clientes + " clientes, " + r.creados.facturas + " facturas, " + r.creados.gastos + " gastos");
+    await Promise.all([loadEmpresas(), loadProveedores(), loadClientes(), loadFacturas(), loadGastos(), loadDashboard(), loadReportes(), loadReporteMensual(), loadGraficas(), loadCobro()]);
+  } catch (e) { showMsg(e.message); }
+  finally { restaurar(); }
+});
 $("borrarPruebaBtn").addEventListener("click", async () => {
   if (!confirm("¿Estás seguro?")) return;
   try {
     const r = await api("/api/Admin/borrar-datos-prueba", { method: "POST", body: "{}" });
     showMsg(`Datos de prueba borrados: ${r.clientesBorrados} clientes, ${r.facturasBorradas} facturas`);
-    await Promise.all([loadClientes(), loadFacturas(), loadReportes(), loadDashboard(), loadCobro()]);
+    await Promise.all([loadEmpresas(), loadProveedores(), loadClientes(), loadFacturas(), loadGastos(), loadReportes(), loadDashboard(), loadCobro(), loadGraficas()]);
   } catch (e) { showMsg(e.message); }
 });
 
@@ -603,8 +624,14 @@ function calcFactura() { const s = Number($("facturaSubtotal").value || 0); $("f
 $("facturaSubtotal").addEventListener("input", calcFactura);
 $("facturaForm").addEventListener("submit", async e => {
   e.preventDefault();
-  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value), fechaVencimiento: $("facturaVencimiento").value || null, estadoCobro: $("facturaEstadoCobro").value, notas: $("facturaNotas").value, descripcion: $("facturaDescripcion").value, conceptoId: $("facturaConcepto").value ? Number($("facturaConcepto").value) : null, descuentoPorcentaje: Number($("facturaDescuento").value || 0), esRecurrente: $("facturaRecurrente").checked, frecuencia: $("facturaRecurrente").checked ? "Mensual" : "" }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes(), loadCobro()]); showMsg(""); }
-  catch (err) { showMsg(err.message); }
+  const btn = $("facturaSubmitBtn");
+  if (!$("facturaCliente").value) { msgLocal("facturaMsg", "Falta seleccionar Cliente", false); return; }
+  if (!$("facturaFolio").value.trim()) { msgLocal("facturaMsg", "Falta Folio", false); return; }
+  if (!Number($("facturaSubtotal").value)) { msgLocal("facturaMsg", "Falta Subtotal mayor a 0", false); return; }
+  const restaurar = botonGuardando(btn);
+  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value), fechaVencimiento: $("facturaVencimiento").value || null, estadoCobro: $("facturaEstadoCobro").value, notas: $("facturaNotas").value, descripcion: $("facturaDescripcion").value, conceptoId: $("facturaConcepto").value ? Number($("facturaConcepto").value) : null, descuentoPorcentaje: Number($("facturaDescuento").value || 0), esRecurrente: $("facturaRecurrente").checked, frecuencia: $("facturaRecurrente").checked ? "Mensual" : "" }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes(), loadCobro()]); msgLocal("facturaMsg", "Factura creada", true); }
+  catch (err) { msgLocal("facturaMsg", err.message || "No se pudo crear la factura", false); }
+  finally { restaurar(); }
 });
 
 window.borrarFactura = async id => { if (!confirm("¿Borrar esta factura?")) return; try { await api("/api/Facturas/" + id, { method: "DELETE" }); await Promise.all([loadFacturas(), loadReportes()]); } catch (e) { showMsg(e.message); } };
@@ -793,16 +820,49 @@ $("temaBtn").addEventListener("click", () => {
   localStorage.setItem("fisca_tema", oscuro ? "oscuro" : "claro");
 });
 
+async function cargarEmpresaEnForm() {
+  const e = await api("/api/Admin/empresa");
+  $("empresaNombre").value = e.nombre || ""; $("empresaRfc").value = e.rfc || ""; $("empresaDireccion").value = e.direccion || ""; $("empresaTelefono").value = e.telefono || ""; $("empresaEmail").value = e.email || ""; $("empresaLogo").value = e.logo || "";
+  validarRfcEmpresaEnVivo();
+}
 $("empresaBtn").addEventListener("click", async () => {
   const panel = $("empresaPanel");
   panel.hidden = !panel.hidden;
   if (!panel.hidden) {
-    const e = await api("/api/Admin/empresa");
-    $("empresaNombre").value = e.nombre || ""; $("empresaRfc").value = e.rfc || ""; $("empresaDireccion").value = e.direccion || ""; $("empresaTelefono").value = e.telefono || ""; $("empresaEmail").value = e.email || "";
+    try { await cargarEmpresaEnForm(); }
+    catch (e) { msgLocal("empresaMsg", e.message || "No se pudo cargar la empresa", false); }
   }
 });
+function validarRfcEmpresaEnVivo() {
+  const input = $("empresaRfc");
+  const ayuda = $("empresaRfcAyuda");
+  const len = input.value.trim().length;
+  const malo = len > 0 && (len < 12 || len > 13);
+  input.classList.toggle("campo-invalido", malo);
+  ayuda.hidden = !malo;
+  ayuda.textContent = malo ? "RFC debe tener 12-13 caracteres (llevas " + len + ")" : "";
+  return !malo && len > 0;
+}
+$("empresaRfc").addEventListener("input", validarRfcEmpresaEnVivo);
 $("empresaGuardarBtn").addEventListener("click", async () => {
-  try { await api("/api/Admin/empresa", { method: "PUT", body: JSON.stringify({ nombre: $("empresaNombre").value, rfc: $("empresaRfc").value, direccion: $("empresaDireccion").value, telefono: $("empresaTelefono").value, email: $("empresaEmail").value, logo: $("empresaLogo").value }) }); showMsg("Empresa guardada"); } catch (e) { showMsg(e.message); }
+  const btn = $("empresaGuardarBtn");
+  if (!$("empresaNombre").value.trim()) { msgLocal("empresaMsg", "Falta Nombre", false); return; }
+  const rfcLen = $("empresaRfc").value.trim().length;
+  if (rfcLen < 12 || rfcLen > 13) { validarRfcEmpresaEnVivo(); msgLocal("empresaMsg", "RFC debe tener 12-13 caracteres", false); return; }
+  if (!$("empresaDireccion").value.trim()) { msgLocal("empresaMsg", "Falta Dirección", false); return; }
+  const telDigitos = $("empresaTelefono").value.replace(/\D/g, "");
+  if (telDigitos.length !== 10) { msgLocal("empresaMsg", "Teléfono debe tener 10 dígitos", false); return; }
+  if (!emailValido($("empresaEmail").value)) { msgLocal("empresaMsg", "Email no válido", false); return; }
+  const restaurar = botonGuardando(btn);
+  btn.textContent = "Guardando...";
+  try {
+    await api("/api/Admin/empresa", { method: "PUT", body: JSON.stringify({ nombre: $("empresaNombre").value.trim(), rfc: $("empresaRfc").value.trim(), direccion: $("empresaDireccion").value.trim(), telefono: $("empresaTelefono").value.trim(), email: $("empresaEmail").value.trim(), logo: $("empresaLogo").value }) });
+    try { await cargarEmpresaEnForm(); } catch { }
+    await loadEmpresas().catch(() => { });
+    msgLocal("empresaMsg", "Empresa guardada", true);
+  } catch (e) {
+    msgLocal("empresaMsg", e.message || "No se pudo guardar la empresa", false);
+  } finally { restaurar(); }
 });
 $("empresaNuevaBtn").addEventListener("click", async () => {
   try { const r = await api("/api/Admin/empresas", { method: "POST", body: JSON.stringify({ nombre: $("empresaNombre").value || "Nueva Empresa", rfc: $("empresaRfc").value, direccion: $("empresaDireccion").value, telefono: $("empresaTelefono").value, email: $("empresaEmail").value, logo: $("empresaLogo").value }) }); localStorage.setItem("fisca_empresa", r.id); await loadEmpresas(); showMsg("Empresa creada"); } catch (e) { showMsg(e.message); }
@@ -843,13 +903,22 @@ async function loadGastos() {
   if ($("flujoCajaCards")) $("flujoCajaCards").innerHTML += extra;
 }
 window.marcarGastoPagado = async id => { try { await api("/api/Gastos/" + id + "/marcar-pagado", { method: "POST", body: JSON.stringify({ cuentaId: null }) }); await loadGastos(); } catch (e) { showMsg(e.message); } };
-function mostrarGastoMsg(texto, ok) {
-  const m = $("gastoMsg");
+function msgLocal(id, texto, ok) {
+  const m = $(id);
+  if (!m) return;
   m.hidden = false;
   m.textContent = texto;
   m.className = "gasto-msg " + (ok ? "gasto-ok" : "gasto-error");
   if (ok) setTimeout(() => { m.hidden = true; }, 3000);
 }
+function mostrarGastoMsg(texto, ok) { msgLocal("gastoMsg", texto, ok); }
+function botonGuardando(btn) {
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Guardando...";
+  return () => { btn.disabled = false; btn.textContent = orig; };
+}
+const emailValido = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
 $("gastoForm").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("gastoSubmitBtn");

@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -35,6 +35,7 @@
       <button id="changePasswordBtn" type="button">Cambiar mi password</button>
       <button id="alertasBtn" type="button">🔔 <span id="alertasCount">0</span></button>
       <button id="auditoriaBtn" type="button" hidden>Auditoría</button>
+      <button id="cargarPruebaBtn" type="button" hidden>Cargar datos de prueba</button>
       <button id="borrarPruebaBtn" type="button" class="danger" hidden>Borrar datos de prueba</button>
       <button id="usuariosBtn" type="button" hidden>Usuarios</button>
       <button id="empresaBtn" type="button" hidden>Mi Empresa</button>
@@ -76,6 +77,8 @@
       <button id="empresaNuevaBtn" type="button">Agregar otra empresa</button>
       <input id="empresaLogo" placeholder="Logo (texto o URL)">
     </div>
+    <small id="empresaRfcAyuda" class="campo-error" hidden></small>
+    <p id="empresaMsg" class="gasto-msg" hidden></p>
   </div>
 
   <div id="auditoriaPanel" class="card" hidden>
@@ -188,11 +191,12 @@
       <input id="clienteNombre" placeholder="Nombre" required>
       <input id="clienteRfc" placeholder="RFC" required>
       <input id="clienteEmail" type="email" placeholder="Email" required>
-      <button type="submit" class="primary">Guardar cliente</button>
+      <button id="clienteSubmitBtn" type="submit" class="primary">Guardar cliente</button>
       <button id="clienteCancel" type="button" hidden>Cancelar</button>
       <input id="clienteTelefono" placeholder="Teléfono">
       <input id="clienteNotas" placeholder="Notas">
     </form>
+    <p id="clienteMsg" class="gasto-msg" hidden></p>
     <div class="row wrap">
       <input id="clienteBuscar" placeholder="Buscar por nombre o RFC">
       <button id="clienteBuscarBtn" type="button">Buscar</button>
@@ -220,8 +224,9 @@
       <input id="facturaVencimiento" type="date" title="Fecha de vencimiento">
       <select id="facturaEstadoCobro"><option value="Pendiente">Pendiente</option><option value="Pagada">Pagada</option><option value="Parcial">Parcial</option></select>
       <input id="facturaNotas" placeholder="Notas">
-      <button type="submit" class="primary">Crear factura</button>
+      <button id="facturaSubmitBtn" type="submit" class="primary">Crear factura</button>
     </form>
+    <p id="facturaMsg" class="gasto-msg" hidden></p>
     <div class="row wrap">
       <input id="facturaBuscar" placeholder="Buscar por folio o cliente">
       <input id="facturaDesde" type="date">
@@ -338,6 +343,6 @@
     <button class="menu-btn" id="menuProbarBtn">✅<span>Probar todo</span></button>
   </nav>
 </div>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
