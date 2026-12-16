@@ -166,6 +166,37 @@ public class AdminController : ControllerBase
         return Ok(new { clientesBorrados = clientes.Count, facturasBorradas = facturas.Count });
     }
 
+    [HttpPost("limpiar-f004-f005")]
+    public async Task<ActionResult> LimpiarF004F005()
+    {
+        var folios = new[] { "F-004", "F-005" };
+        var facturas = await _db.Facturas.Where(f => folios.Contains(f.Folio)).ToListAsync();
+        var facturaIds = facturas.Select(f => f.Id).ToList();
+        _db.Abonos.RemoveRange(await _db.Abonos.Where(a => facturaIds.Contains(a.FacturaId)).ToListAsync());
+        _db.NotasCredito.RemoveRange(await _db.NotasCredito.Where(n => facturaIds.Contains(n.FacturaId)).ToListAsync());
+        _db.Comisiones.RemoveRange(await _db.Comisiones.Where(c => facturaIds.Contains(c.FacturaId)).ToListAsync());
+        _db.Antifraude.RemoveRange(await _db.Antifraude.Where(a => facturaIds.Contains(a.FacturaId)).ToListAsync());
+        _db.Conciliacion.RemoveRange(await _db.Conciliacion.Where(c => c.FacturaId != null && facturaIds.Contains(c.FacturaId.Value)).ToListAsync());
+        _db.Facturas.RemoveRange(facturas);
+        await _db.SaveChangesAsync();
+        var cliente = await _db.Clientes.FirstOrDefaultAsync(c => c.Nombre.ToUpper() == "DONALDO GONZALES");
+        var clienteBorrado = false;
+        if (cliente != null && !await _db.Facturas.AnyAsync(f => f.ClienteId == cliente.Id))
+        {
+            _db.Clientes.Remove(cliente);
+            clienteBorrado = true;
+        }
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Accion = "LIMPIEZA_F004_F005",
+            Detalle = $"Fac {facturas.Count} Cli {(clienteBorrado ? 1 : 0)}",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { facturasBorradas = facturas.Count, clienteBorrado, folios });
+    }
     [HttpPost("seed-prueba")]
     public async Task<IActionResult> SeedPrueba()
     {

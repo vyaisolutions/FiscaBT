@@ -52,6 +52,31 @@ public class SeedPruebaTests : IDisposable
     }
 
     [Fact]
+    public async Task LimpiarF004F005_SoloBorraEsos()
+    {
+        var real = new Cliente { Nombre = "Cliente Real SA", Rfc = "CREA260101ZZZ", Email = "real@test.com" };
+        _db.Clientes.Add(real);
+        await _db.SaveChangesAsync();
+        var don = new Cliente { Nombre = "Donaldo gonzales", Rfc = "GODL260101AAA", Email = "d@test.com" };
+        _db.Clientes.Add(don);
+        await _db.SaveChangesAsync();
+        _db.Facturas.AddRange(
+            new Factura { ClienteId = don.Id, Folio = "F-004", Subtotal = 1000m, Total = 1160m, Fecha = new DateTime(2026, 12, 5) },
+            new Factura { ClienteId = don.Id, Folio = "F-005", Subtotal = 1000m, Total = 1160m, Fecha = new DateTime(2026, 12, 6) },
+            new Factura { ClienteId = real.Id, Folio = "F-100", Subtotal = 500m, Total = 580m, Fecha = new DateTime(2026, 12, 7) });
+        await _db.SaveChangesAsync();
+        var c = Nuevo();
+        var r = await c.LimpiarF004F005();
+        Assert.IsType<OkObjectResult>(r);
+        Assert.Single(await _db.Facturas.ToListAsync());
+        Assert.Single(await _db.Facturas.Where(f => f.Folio == "F-100").ToListAsync());
+        Assert.Single(await _db.Clientes.ToListAsync());
+        var r2 = await c.LimpiarF004F005();
+        Assert.IsType<OkObjectResult>(r2);
+        Assert.Single(await _db.Facturas.ToListAsync());
+    }
+
+    [Fact]
     public async Task Borrar_SoloBorraPrueba()
     {
         var real = new Cliente { Nombre = "Cliente Real SA", Rfc = "CREA260101ZZZ", Email = "real@test.com" };

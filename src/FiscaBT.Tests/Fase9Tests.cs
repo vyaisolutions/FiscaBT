@@ -65,6 +65,52 @@ public class Fase9Tests : IDisposable
     }
 
     [Fact]
+    public async Task LimpiarFiltros_RegresaTodo()
+    {
+        var c = new FacturasController(_db);
+        Assert.Equal(3, Valor(await c.Get(null, null, null, null, null, null, null, null, null)).Count);
+    }
+
+    [Fact]
+    public async Task Urgente_Borde3DiasVs4Dias()
+    {
+        var hoy = DateTime.UtcNow.Date;
+        var cli = await _db.Clientes.FirstAsync();
+        _db.Facturas.AddRange(
+            new Factura { ClienteId = cli.Id, Folio = "F-100", Subtotal = 10m, Total = 11.6m, Fecha = hoy, FechaVencimiento = hoy.AddDays(3), EstadoCobro = "Pendiente" },
+            new Factura { ClienteId = cli.Id, Folio = "F-101", Subtotal = 10m, Total = 11.6m, Fecha = hoy, FechaVencimiento = hoy.AddDays(4), EstadoCobro = "Pendiente" });
+        await _db.SaveChangesAsync();
+        var r = await new ReportesController(_db).PorCobrarUrgente();
+        var ok = Assert.IsType<OkObjectResult>(r);
+        var json = System.Text.Json.JsonSerializer.Serialize(ok.Value);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        Assert.Equal(1, root.GetProperty("Vencidas").GetInt32());
+        Assert.Equal(2, root.GetProperty("PorVencer3Dias").GetInt32());
+        var marcas = root.GetProperty("Items").EnumerateArray().Select(i => i.GetProperty("Marca").GetString()).ToList();
+        Assert.DoesNotContain("AL_CORRIENTE", marcas.Take(3).ToList());
+        Assert.Contains("POR_VENCER", marcas);
+    }
+
+    [Fact]
+    public async Task Urgente_SoloTop5Ordenado()
+    {
+        var hoy = DateTime.UtcNow.Date;
+        var cli = await _db.Clientes.FirstAsync();
+        for (var i = 0; i < 6; i++)
+            _db.Facturas.Add(new Factura { ClienteId = cli.Id, Folio = $"F-T{i}", Subtotal = 10m, Total = 11.6m, Fecha = hoy, FechaVencimiento = hoy.AddDays(-10 - i), EstadoCobro = "Pendiente" });
+        await _db.SaveChangesAsync();
+        var r = await new ReportesController(_db).PorCobrarUrgente();
+        var ok = Assert.IsType<OkObjectResult>(r);
+        var json = System.Text.Json.JsonSerializer.Serialize(ok.Value);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var items = doc.RootElement.GetProperty("Items").EnumerateArray().ToList();
+        Assert.Equal(5, items.Count);
+        var dias = items.Select(i => i.GetProperty("DiasRestantes").GetInt32()).ToList();
+        Assert.Equal(dias.OrderBy(d => d).ToList(), dias);
+    }
+
+    [Fact]
     public async Task Urgente_OrdenaYMarca()
     {
         var r = await new ReportesController(_db).PorCobrarUrgente();
