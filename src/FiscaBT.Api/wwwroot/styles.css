@@ -155,10 +155,15 @@ td button { padding: 7px 11px; font-size: 13px; }
   font-size: 14px; line-height: 1.65; box-shadow: 0 4px 14px rgba(15, 32, 64, .05);
 }
 pre.detalle { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; }
-#probarTodoCuadro { min-height: 56px; font-size: 15px; font-weight: 700; text-align: center; display: grid; place-items: center; gap: 6px; }
-#probarTodoCuadro.probando { background: #eaf4ff; border: 1px solid #9ec5f8; border-left: 5px solid #0F2040; color: #0F2040; }
-#probarTodoCuadro.ok { background: #EAF7F0; border: 1px solid #BFE6CE; border-left: 5px solid #1F9D66; color: #14532D; }
-#probarTodoCuadro.fallo { background: #FDECEC; border: 1px solid #F3B7BC; border-left: 5px solid var(--danger); color: #7A1620; }
+#probarTodoCuadro[hidden] { display: none !important; }
+#probarTodoCuadro { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; min-width: 340px; max-width: 90vw; max-height: 80vh; overflow: auto; background: #0F2040; color: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.45); padding: 24px; text-align: center; font-size: 15px; font-weight: 700; }
+#probarTodoCuadro h3 { margin: 0 0 12px; font-size: 17px; }
+#probarTodoCuadro.probando { border: 3px solid #00C2A8; }
+#probarTodoCuadro.ok { border: 3px solid #1F9D66; }
+#probarTodoCuadro.ok .res { color: #5EEAA8; }
+#probarTodoCuadro.fallo { border: 3px solid #E63946; }
+#probarTodoCuadro.fallo .res { color: #FF8A93; }
+#probarTodoCuadro button { margin-top: 14px; }
 #comisionDetalle { border-left: 5px solid var(--teal); }
 #antifraudeDetalle.antifraude-aprobada, .antifraude-aprobada { background: #EAF7F0; border: 1px solid #BFE6CE; border-left: 5px solid #1F9D66; color: #14532D; }
 #antifraudeDetalle.antifraude-revision, .antifraude-revision { background: #FFF6E8; border: 1px solid #F6D7AE; border-left: 5px solid var(--alert); color: #7A4A12; }

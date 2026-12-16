@@ -191,7 +191,7 @@ $("probarTodoBtn").addEventListener("click", async () => {
   const cuadro = $("probarTodoCuadro");
   cuadro.hidden = false;
   cuadro.className = "detalle probando";
-  cuadro.innerHTML = "<div>Probando... no cierres esta ventana</div>";
+  cuadro.innerHTML = "<h3>Resultado de pruebas</h3><div class=\"res\">Probando... no cierres esta ventana</div>";
   const inicio = Date.now();
   const paginas = [
     ["Salud", () => api("/health").catch(() => api("/api/Reportes/resumen"))],
@@ -202,10 +202,11 @@ $("probarTodoBtn").addEventListener("click", async () => {
     ["Agenda", loadAgenda], ["Proveedores", loadProveedores], ["Gastos", loadGastos],
     ["Productos", loadProductos], ["Cuentas", loadCuentas], ["Notificaciones", loadNotificaciones]
   ];
+  const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fallos = [];
   for (const [nombre, cargar] of paginas) {
     try { await cargar(); }
-    catch (e) { fallos.push(nombre + ": " + (e.message || "error")); }
+    catch (e) { fallos.push(nombre + ": " + esc(e.message || "error")); }
   }
   const secciones = document.querySelectorAll("#appView section, #appView .card");
   secciones.forEach(s => { if (s.hidden) s.hidden = false; });
@@ -214,10 +215,10 @@ $("probarTodoBtn").addEventListener("click", async () => {
   cuadro.hidden = false;
   if (fallos.length === 0) {
     cuadro.className = "detalle ok";
-    cuadro.innerHTML = "<div>Todo OK - " + paginas.length + " paginas probadas</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
+    cuadro.innerHTML = "<h3>Resultado de pruebas</h3><div class=\"res\">Todo OK - " + paginas.length + " paginas probadas</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
   } else {
     cuadro.className = "detalle fallo";
-    cuadro.innerHTML = "<div>Fallo en: " + fallos.map(f => "<div>" + f + "</div>").join("") + "</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
+    cuadro.innerHTML = "<h3>Resultado de pruebas</h3><div class=\"res\">Fallo en: " + fallos.map(f => "<div>" + f + "</div>").join("") + "</div><button type=\"button\" class=\"primary\" onclick=\"document.getElementById('probarTodoCuadro').hidden=true\">Cerrar</button>";
   }
 });
 

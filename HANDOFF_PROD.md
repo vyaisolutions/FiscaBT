@@ -202,3 +202,19 @@ detenida. Despliegues: solo Staging en este cierre.
 
 - primer cliente real en Prod
 - luego dominio propio
+
+## 8. Como probar Staging
+
+- URL: [Staging FiscaBT](https://fiscabt-staging.azurewebsites.net)
+- Usuario: admin@test.com (password solo en App Settings de Azure, no se publica)
+- 10 pruebas rapidas:
+  1. Entrar con email y password, debe abrir Dashboard.
+  2. Crear un cliente con RFC de 13 caracteres.
+  3. Crear una factura con subtotal mayor a 0 y ver IVA 16 % en vivo.
+  4. Abrir detalle de factura y picar Calcular Comision.
+  5. Evaluar Antifraude y ver score con color.
+  6. Marcar la factura como Pagada.
+  7. Exportar a Excel desde Facturas.
+  8. Abrir Reportes, elegir mes y exportar.
+  9. Buscar en Auditoria por usuario.
+  10. Picar Probar todo y ver cuadro fijo con Todo OK y boton Cerrar.

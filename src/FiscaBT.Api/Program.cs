@@ -177,6 +177,8 @@ try
     {
         var seedPassword = builder.Configuration["ADMIN_PASSWORD"]
             ?? builder.Configuration["Seed:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(seedPassword) && !app.Environment.IsDevelopment())
+            throw new InvalidOperationException("Falta ADMIN_PASSWORD en variables de entorno; no se crea admin seed.");
         if (string.IsNullOrWhiteSpace(seedPassword))
             seedPassword = "Admin123!";
         db.Usuarios.Add(new Usuario
