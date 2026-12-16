@@ -218,3 +218,16 @@ detenida. Despliegues: solo Staging en este cierre.
   8. Abrir Reportes, elegir mes y exportar.
   9. Buscar en Auditoria por usuario.
   10. Picar Probar todo y ver cuadro fijo con Todo OK y boton Cerrar.
+
+## 9. Deploy Prod Final 2026-12-16
+
+- Backup previo: `prod-backup-2026-12-16.db` (45,056 bytes, SQLite valido)
+  descargado por Kudu antes de tocar Prod. Queda local, no en git.
+- Deploy `prod-final.zip` a fiscabt-prod con el mismo codigo verificado en
+  Staging: menu grid, cuadro Probar todo, fix Sum SQLite (decimal -> double).
+- Base activa `prod-verify3.db` intacta (118,784 bytes tras arranque; crecio
+  por tablas nuevas de EnsureCreated). `ADMIN_PASSWORD` sin cambios.
+- Verificado: /health 200, HTML trae `probarTodoCuadro` y `mainMenu`,
+  endpoints de Reportes responden 401 sin token (no 500), logs de Prod con
+  arranque 02:56 UTC y cero excepciones Sum SQLite.
+- Pendiente del usuario: login en Prod y picar Probar todo para ver Todo OK.
