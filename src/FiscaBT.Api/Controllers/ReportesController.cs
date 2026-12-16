@@ -70,8 +70,9 @@ public class ReportesController : ControllerBase
         return Ok(DashboardService.Calcular(facturas, comisiones, antifraude, anio, mes));
     }
 
+    // FIX 2 - Graficas ahora respetan el Mes/Año que eliges en el frontend
     [HttpGet("graficas")]
-    public async Task<ActionResult> Graficas()
+    public async Task<ActionResult> Graficas(int? anio, int? mes)
     {
         var facturas = await _db.Facturas
             .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha, f.Iva))
@@ -79,7 +80,10 @@ public class ReportesController : ControllerBase
         var comisiones = await _db.Comisiones
             .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
             .ToListAsync();
-        return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, DateTime.UtcNow));
+        var ahora = (anio.HasValue && mes.HasValue)
+            ? new DateTime(anio.Value, mes.Value, 1)
+            : DateTime.UtcNow;
+        return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, ahora));
     }
 
     [HttpGet("gastos-categoria")]
@@ -116,6 +120,7 @@ public class ReportesController : ControllerBase
         });
     }
 
+    // FIX 2 - TotalNeto ahora cuenta TODAS las facturas, aunque no tengan Comision guardada
     [HttpGet("mensual")]
     public async Task<ActionResult> Mensual(int? anio, int? mes)
     {
@@ -134,14 +139,34 @@ public class ReportesController : ControllerBase
         {
             advertencia = "No se pudieron sumar los gastos del mes; se muestran en 0.";
         }
+
+        // Si la factura no tiene Comision guardada, la calculamos al vuelo con la misma formula
+        decimal totalComisiones = 0m;
+        decimal totalNeto = 0m;
+        foreach (var f in facturas)
+        {
+            var c = comisiones.FirstOrDefault(x => x.FacturaId == f.Id);
+            if (c != null)
+            {
+                totalComisiones += c.MontoComision;
+                totalNeto += c.NetoComercio;
+            }
+            else
+            {
+                var calc = CalculosFinancieros.CalcularComision(f.Total);
+                totalComisiones += calc.MontoComision;
+                totalNeto += calc.NetoComercio;
+            }
+        }
+
         return Ok(new
         {
             Anio = year,
             Mes = month,
             TotalFacturado = facturas.Sum(f => f.Total),
             TotalIva = facturas.Sum(f => f.Iva),
-            TotalComisiones = comisiones.Sum(c => c.MontoComision),
-            TotalNeto = comisiones.Sum(c => c.NetoComercio),
+            TotalComisiones = totalComisiones,
+            TotalNeto = totalNeto,
             CantidadFacturas = facturas.Count,
             CantidadClientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month),
             TotalGastos = totalGastos,
