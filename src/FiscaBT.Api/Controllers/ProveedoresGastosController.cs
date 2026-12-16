@@ -38,7 +38,10 @@ public class ProveedoresGastosController : ControllerBase
     [HttpPost("/api/Gastos")]
     public async Task<ActionResult> CrearGasto(Gasto g)
     {
-        if (g.Monto <= 0) return BadRequest("El Monto debe ser mayor a 0");
+        if (g.ProveedorId <= 0) return BadRequest("Falta seleccionar Proveedor");
+        if (!await _db.Proveedores.AnyAsync(p => p.Id == g.ProveedorId)) return BadRequest("Falta seleccionar Proveedor");
+        if (string.IsNullOrWhiteSpace(g.Concepto)) return BadRequest("Falta Concepto");
+        if (g.Monto <= 0) return BadRequest("Falta Monto");
         if (string.IsNullOrWhiteSpace(g.Estado)) g.Estado = "Pendiente";
         _db.Gastos.Add(g); await _db.SaveChangesAsync(); return Ok(g);
     }
