@@ -22,3 +22,16 @@ URL: [Staging FiscaBT](https://fiscabt-staging.azurewebsites.net)
 Notas: los puntos 13-14 requieren sesión autenticada con el password que solo está
 en Azure App Settings. La red del sandbox hacia Azure se volvió intermitente al
 final (SSL 000); Staging quedó corriendo con el código verificado.
+
+## Re-verificación 2026-12-16 (sin secretos)
+
+- /health 200 al primer intento.
+- HTML en vivo trae `probarTodoCuadro`; `app.js?v=3` trae "Resultado de pruebas",
+  "Todo OK - " y "Cerrar".
+- Respaldo: existe `GET /api/Admin/backup-db` (solo Admin, descarga el .db SQLite
+  activo de Staging). Verificado en código.
+- Limpieza TEST/PRUEBA/XXX: existe `POST /api/Admin/borrar-datos-prueba`
+  (solo Admin, borra clientes Demo/Prueba/Test y sus facturas, pide confirmación
+  en UI y registra en Auditoría). Ejecutarlo requiere tu sesión de admin en el
+  navegador: Dashboard > botón "Borrar datos de prueba" > confirmar. No se ejecutó
+  desde aquí porque el password solo está en Azure App Settings.
