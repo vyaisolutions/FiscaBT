@@ -15,9 +15,24 @@ public class FacturasController : ControllerBase
     public FacturasController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento)
+    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento, int? clienteId, decimal? montoMin, string? estadoCobro)
     {
         var q = _db.Facturas.Include(f => f.Cliente).AsQueryable();
+        if (clienteId.HasValue)
+            q = q.Where(f => f.ClienteId == clienteId.Value);
+        if (montoMin.HasValue)
+            q = q.Where(f => f.Total >= montoMin.Value);
+        if (!string.IsNullOrWhiteSpace(estadoCobro))
+        {
+            var estado = estadoCobro.Trim().ToUpperInvariant() switch
+            {
+                "PAGADA" => "Pagada",
+                "PENDIENTE" => "Pendiente",
+                "PARCIAL" => "Parcial",
+                _ => estadoCobro.Trim()
+            };
+            q = q.Where(f => f.EstadoCobro == estado);
+        }
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var term = buscar.Trim();

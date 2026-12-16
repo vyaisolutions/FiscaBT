@@ -162,11 +162,73 @@ function dibujarGrafica(canvasId, datos, campo, color) {
   ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
 }
 
+function dibujarGraficaGrupo(canvasId, datos) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const series = [["iva", "#F4A261", "IVA"], ["comisiones", "#00C2A8", "Comisiones"], ["neto", "#0F2040", "Neto"]];
+  const max = Math.max(...datos.flatMap(d => series.map(([c]) => Number(d[c] || 0))), 1);
+  const base = h - 42, altoMax = h - 80;
+  const grupo = Math.floor((w - 40) / Math.max(datos.length, 1));
+  const anchoBarra = Math.max(6, Math.floor(grupo / 4));
+  ctx.font = "11px Inter, sans-serif";
+  series.forEach(([c, color, label], si) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(20 + si * 90, 8, 12, 12);
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(label, 36 + si * 90, 18);
+  });
+  datos.forEach((d, i) => {
+    series.forEach(([c, color], si) => {
+      const valor = Number(d[c] || 0);
+      const alto = Math.max(2, (valor / max) * altoMax);
+      const x = 20 + i * grupo + 6 + si * anchoBarra;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, base - alto, anchoBarra - 2, alto);
+    });
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(String(d.mes).padStart(2, "0") + "/" + d.anio, 20 + i * grupo + 6, h - 22);
+  });
+  ctx.strokeStyle = "#DFE6F2";
+  ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
+}
+
+function dibujarGraficaBarras(canvasId, datos, campoNombre, campoValor) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const colores = ["#0F2040", "#00C2A8", "#F4A261", "#E63946", "#64748F", "#00A38E"];
+  const top = datos.slice(0, 6);
+  const max = Math.max(...top.map(d => Number(d[campoValor] || 0)), 1);
+  const base = h - 42, altoMax = h - 70;
+  const ancho = Math.floor((w - 40) / Math.max(top.length, 1));
+  ctx.font = "11px Inter, sans-serif";
+  top.forEach((d, i) => {
+    const valor = Number(d[campoValor] || 0);
+    const alto = Math.max(2, (valor / max) * altoMax);
+    const x = 20 + i * ancho + 8;
+    ctx.fillStyle = colores[i % colores.length];
+    ctx.fillRect(x, base - alto, ancho - 16, alto);
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(String(d[campoNombre] || "").slice(0, 12), x, h - 22);
+    ctx.fillText(money(valor), x, base - alto - 6);
+  });
+  ctx.strokeStyle = "#DFE6F2";
+  ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
+}
+
 async function loadGraficas() {
   const datos = await api("/api/Reportes/graficas");
   dibujarGrafica("graficaIngresos", datos, "ingresos", "#0F2040");
-  dibujarGrafica("graficaComisiones", datos, "comisiones", "#00C2A8");
+  dibujarGraficaGrupo("graficaIvaNeto", datos);
+  const gastos = await api("/api/Reportes/gastos-categoria");
+  dibujarGraficaBarras("graficaGastos", gastos, "categoria", "total");
 }
+$("actualizarGraficasBtn").addEventListener("click", () => loadGraficas().catch(e => showMsg(e.message)));
 
 async function loadAlertas() {
   const data = await api("/api/Notificaciones/alertas");
@@ -245,6 +307,10 @@ async function loadClientes() {
   if (!buscar) clientes = visibles;
   $("clientesBody").innerHTML = visibles.map(c => `<tr><td>${c.id}</td><td>${c.nombre}</td><td>${c.rfc}</td><td>${c.email}</td><td><button type="button" onclick="verCliente(${c.id})">Ver detalle</button> ${isOperador() ? "" : `<button type="button" onclick="editarCliente(${c.id})">Editar</button>`} ${isAdmin() ? `<button type="button" class="danger" onclick="borrarCliente(${c.id})">Borrar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5">Sin resultados</td></tr>`;
   $("facturaCliente").innerHTML = clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
+  const filtroSel = $("facturaClienteFiltro");
+  const filtroVal = filtroSel.value;
+  filtroSel.innerHTML = `<option value="">Todo cliente</option>` + clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
+  filtroSel.value = filtroVal;
 }
 $("clienteBuscarBtn").addEventListener("click", () => loadClientes().catch(e => showMsg(e.message)));
 $("clienteBuscar").addEventListener("input", () => loadClientes().catch(e => showMsg(e.message)));
@@ -291,6 +357,9 @@ function facturaQuery() {
   if (buscar) params.set("buscar", buscar);
   if ($("facturaDesde").value) params.set("desde", $("facturaDesde").value);
   if ($("facturaHasta").value) params.set("hasta", $("facturaHasta").value);
+  if ($("facturaClienteFiltro").value) params.set("clienteId", $("facturaClienteFiltro").value);
+  if ($("facturaMontoMin").value) params.set("montoMin", $("facturaMontoMin").value);
+  if ($("facturaEstadoFiltro").value) params.set("estadoCobro", $("facturaEstadoFiltro").value);
   if ($("facturaDecision").value) params.set("decision", $("facturaDecision").value);
   if ($("facturaVencimientoFiltro").value) params.set("vencimiento", $("facturaVencimientoFiltro").value);
   const q = params.toString();
@@ -303,9 +372,12 @@ async function loadFacturas() {
 }
 $("facturaFiltrarBtn").addEventListener("click", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaBuscar").addEventListener("input", () => loadFacturas().catch(e => showMsg(e.message)));
+$("facturaClienteFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
+$("facturaEstadoFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
+$("facturaMontoMin").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaDecision").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaVencimientoFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
-$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaDecision").value = ""; $("facturaVencimientoFiltro").value = ""; loadFacturas().catch(e => showMsg(e.message)); });
+$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaClienteFiltro").value = ""; $("facturaMontoMin").value = ""; $("facturaEstadoFiltro").value = ""; $("facturaDecision").value = ""; $("facturaVencimientoFiltro").value = ""; loadFacturas().catch(e => showMsg(e.message)); });
 
 async function descargarArchivo(url, nombre) {
   const res = await fetch(url, { credentials: "same-origin" });
@@ -384,6 +456,18 @@ $("marcarPagadaBtn").addEventListener("click", async () => {
 
 async function loadCobro() {
   const d = await api("/api/Reportes/cobro");
+  const hoyP = new Date(); hoyP.setHours(0, 0, 0, 0);
+  const en7P = new Date(hoyP); en7P.setDate(en7P.getDate() + 7);
+  const estadoPend = x => {
+    if (!x.fechaVencimiento) return ["Al corriente", "conciliada"];
+    const v = new Date(x.fechaVencimiento);
+    if (v < hoyP) return ["Vencida", "diferencia"];
+    if (v <= en7P) return ["Por vencer", "faltante"];
+    return ["Al corriente", "conciliada"];
+  };
+  const pendientes = d.pendientes || [];
+  $("pendientesCards").innerHTML = [["Facturas pendientes de pago", pendientes.length], ["Por vencer en 7 días", (d.porVencer || []).length], ["Total pendiente por cobrar", money(d.totalPendientePorCobrar)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+  $("pendientesBody").innerHTML = pendientes.map(x => { const [txt, clase] = estadoPend(x); return `<tr class="${clase}"><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td><td>${txt}</td></tr>`; }).join("") || `<tr><td colspan="5">Sin pendientes</td></tr>`;
   $("cobroCards").innerHTML = [["Total Pendiente por cobrar", money(d.totalPendientePorCobrar)], ["Total Cobrado", money(d.totalCobrado)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   $("flujoCajaCards").innerHTML = [["Flujo de caja del mes: Cobrado - Pendiente", money(Number(d.totalCobrado) - Number(d.totalPendientePorCobrar))]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   const fila = x => `<tr><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td></tr>`;

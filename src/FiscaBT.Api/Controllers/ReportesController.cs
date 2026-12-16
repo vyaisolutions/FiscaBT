@@ -59,7 +59,7 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult> Dashboard(int? anio, int? mes)
     {
         var facturas = await _db.Facturas
-            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha))
+            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha, f.Iva))
             .ToListAsync();
         var comisiones = await _db.Comisiones
             .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
@@ -74,12 +74,19 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult> Graficas()
     {
         var facturas = await _db.Facturas
-            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha))
+            .Select(f => new FacturaDashboard(f.Id, f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.Fecha, f.Iva))
             .ToListAsync();
         var comisiones = await _db.Comisiones
             .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
             .ToListAsync();
         return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, DateTime.UtcNow));
+    }
+
+    [HttpGet("gastos-categoria")]
+    public async Task<ActionResult> GastosCategoria()
+    {
+        var gastos = await _db.Gastos.Select(g => new { g.Categoria, g.Monto }).ToListAsync();
+        return Ok(DashboardGraficasService.AgruparGastos(gastos.Select(g => (g.Categoria, g.Monto))));
     }
 
     [HttpGet("gastos-resumen")]
@@ -104,7 +111,8 @@ public class ReportesController : ControllerBase
             TotalPendientePorCobrar = facturas.Where(f => f.EstadoCobro != "Pagada").Sum(f => f.Total),
             TotalCobrado = facturas.Where(f => f.EstadoCobro == "Pagada").Sum(f => f.Total),
             PorVencer = facturas.Where(f => f.FechaVencimiento != null && f.FechaVencimiento >= hoy && f.FechaVencimiento <= en7 && f.EstadoCobro != "Pagada").Select(Item).ToList(),
-            Vencidas = facturas.Where(f => f.FechaVencimiento != null && f.FechaVencimiento < hoy && f.EstadoCobro != "Pagada").Select(Item).ToList()
+            Vencidas = facturas.Where(f => f.FechaVencimiento != null && f.FechaVencimiento < hoy && f.EstadoCobro != "Pagada").Select(Item).ToList(),
+            Pendientes = facturas.Where(f => f.EstadoCobro != "Pagada").Select(Item).ToList()
         });
     }
 

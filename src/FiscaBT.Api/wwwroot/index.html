@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -98,12 +98,14 @@
       <div id="probarTodoCuadro" class="detalle" hidden></div>
       <button id="backupDbBtn" type="button" class="danger" hidden>Descargar respaldo</button>
     </div>
+    <div class="row wrap"><button id="actualizarGraficasBtn" type="button" class="primary">Actualizar gráficas</button></div>
+    <div class="charts-grid">
+      <div class="card"><h2>Facturado por mes (últimos 6 meses)</h2><canvas id="graficaIngresos" width="520" height="260"></canvas></div>
+      <div class="card"><h2>IVA vs Comisiones vs Neto por mes</h2><canvas id="graficaIvaNeto" width="520" height="260"></canvas></div>
+      <div class="card"><h2>Gastos por categoría</h2><canvas id="graficaGastos" width="520" height="260"></canvas></div>
+    </div>
     <div id="dashboardCards" class="cards"></div>
     <div id="topClientesCards" class="cards"></div>
-    <div class="grid2">
-      <div class="card"><h2>Ingresos por mes (últimos 6 meses)</h2><canvas id="graficaIngresos" width="520" height="260"></canvas></div>
-      <div class="card"><h2>Comisiones por mes</h2><canvas id="graficaComisiones" width="520" height="260"></canvas></div>
-    </div>
   </section>
 
   <section class="grid2">
@@ -118,6 +120,9 @@
   </section>
 
   <section>
+    <h2>Pendientes</h2>
+    <div id="pendientesCards" class="cards"></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Vence</th><th>Total</th><th>Estado</th></tr></thead><tbody id="pendientesBody"></tbody></table></div></div>
     <div id="cobroCards" class="cards"></div>
     <div id="flujoCajaCards" class="cards"></div>
     <div class="grid2">
@@ -201,6 +206,9 @@
       <input id="facturaBuscar" placeholder="Buscar por folio o cliente">
       <input id="facturaDesde" type="date">
       <input id="facturaHasta" type="date">
+      <select id="facturaClienteFiltro"><option value="">Todo cliente</option></select>
+      <input id="facturaMontoMin" type="number" step="0.01" min="0" placeholder="Monto mínimo">
+      <select id="facturaEstadoFiltro"><option value="">Todo estado</option><option value="Pagada">Pagada</option><option value="Pendiente">Pendiente</option><option value="Parcial">Parcial</option></select>
       <select id="facturaDecision"><option value="">Toda decisión</option><option value="APROBADA">APROBADA</option><option value="REVISION">REVISION</option><option value="RECHAZADA">RECHAZADA</option></select>
       <select id="facturaVencimientoFiltro"><option value="">Todo vencimiento</option><option value="VENCIDAS">Vencidas</option><option value="POR_VENCER">Por vencer</option><option value="VIGENTES">Vigentes</option></select>
       <button id="facturaFiltrarBtn" type="button">Filtrar</button>
@@ -309,6 +317,6 @@
     <button class="menu-btn" id="menuProbarBtn">✅<span>Probar todo</span></button>
   </nav>
 </div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

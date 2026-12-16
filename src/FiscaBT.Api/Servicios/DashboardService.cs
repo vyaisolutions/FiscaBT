@@ -1,6 +1,6 @@
 namespace FiscaBT.Api.Servicios;
 
-public record FacturaDashboard(int Id, string ClienteNombre, decimal Total, DateTime Fecha);
+public record FacturaDashboard(int Id, string ClienteNombre, decimal Total, DateTime Fecha, decimal Iva = 0m);
 public record ComisionDashboard(int FacturaId, decimal MontoComision, decimal NetoComercio);
 public record AntifraudeDashboard(int FacturaId, string Decision);
 public record ClienteTop(string Cliente, int TotalFacturas, decimal TotalFacturado);

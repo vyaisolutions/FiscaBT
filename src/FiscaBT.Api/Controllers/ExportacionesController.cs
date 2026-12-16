@@ -84,33 +84,38 @@ public class ExportacionesController : ControllerBase
         var clientes = await _db.Clientes.OrderBy(c => c.Id).Select(c => new[] { c.Id.ToString(), c.Nombre, c.Rfc, c.Email, c.Telefono, c.Notas }).ToListAsync();
         var facturas = await ObtenerFilas(null, null, null, null);
         var facturaRows = facturas.Select(f => new[] { f.Folio, f.Fecha.ToString("yyyy-MM-dd"), f.Cliente, f.Rfc, f.Total.ToString(CultureInfo.InvariantCulture) }).ToList();
-        var pagos = await _db.Facturas.Where(f => f.EstadoCobro == "Pagada")
-            .Select(f => new[] { f.Folio, (f.FechaPago != null ? f.FechaPago.Value.ToString("yyyy-MM-dd") : ""), f.Total.ToString(CultureInfo.InvariantCulture), f.EstadoCobro })
+        var pagos = await _db.Abonos.OrderBy(a => a.Fecha)
+            .Select(a => new[] { a.FacturaId.ToString(), a.Fecha.ToString("yyyy-MM-dd"), a.Monto.ToString(CultureInfo.InvariantCulture), a.Metodo })
+            .ToListAsync();
+        var gastos = await _db.Gastos.Include(g => g.Proveedor).OrderBy(g => g.Fecha)
+            .Select(g => new[] { g.Fecha.ToString("yyyy-MM-dd"), g.Proveedor != null ? g.Proveedor.Nombre : "", g.Concepto, g.Monto.ToString(CultureInfo.InvariantCulture), g.Categoria, g.Estado })
             .ToListAsync();
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
             Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "EXPORTAR_RESPALDO_COMPLETO",
-            Detalle = "Excel 3 hojas",
+            Detalle = "Excel 4 hojas",
             Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
-        return File(GenerarXlsxRespaldo(clientes, facturaRows, pagos), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"respaldo-completo-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
+        return File(GenerarXlsxRespaldo(clientes, facturaRows, pagos, gastos), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"respaldo-completo-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
     }
 
-    private static byte[] GenerarXlsxRespaldo(List<string[]> clientes, List<string[]> facturas, List<string[]> pagos)
+    private static byte[] GenerarXlsxRespaldo(List<string[]> clientes, List<string[]> facturas, List<string[]> pagos, List<string[]>? gastos = null)
     {
+        gastos ??= new List<string[]>();
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
         {
-            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet4.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
             Escribir(zip, "_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
-            Escribir(zip, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Clientes\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Facturas\" sheetId=\"2\" r:id=\"rId2\"/><sheet name=\"Pagos\" sheetId=\"3\" r:id=\"rId3\"/></sheets></workbook>");
-            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet3.xml\"/></Relationships>");
+            Escribir(zip, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Clientes\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Facturas\" sheetId=\"2\" r:id=\"rId2\"/><sheet name=\"Gastos\" sheetId=\"3\" r:id=\"rId3\"/><sheet name=\"Pagos\" sheetId=\"4\" r:id=\"rId4\"/></sheets></workbook>");
+            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet3.xml\"/><Relationship Id=\"rId4\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet4.xml\"/></Relationships>");
             Escribir(zip, "xl/worksheets/sheet1.xml", Hoja(new[] { "Id", "Nombre", "RFC", "Email", "Telefono", "Notas" }, clientes));
             Escribir(zip, "xl/worksheets/sheet2.xml", Hoja(new[] { "Folio", "Fecha", "Cliente", "RFC", "Total" }, facturas));
-            Escribir(zip, "xl/worksheets/sheet3.xml", Hoja(new[] { "Folio", "FechaPago", "Total", "EstadoCobro" }, pagos));
+            Escribir(zip, "xl/worksheets/sheet3.xml", Hoja(new[] { "Fecha", "Proveedor", "Concepto", "Monto", "Categoria", "Estado" }, gastos));
+            Escribir(zip, "xl/worksheets/sheet4.xml", Hoja(new[] { "FacturaId", "Fecha", "Monto", "Metodo" }, pagos));
         }
         return ms.ToArray();
     }
@@ -159,25 +164,37 @@ public class ExportacionesController : ControllerBase
             ("Cantidad de facturas", facturas.Count.ToString(CultureInfo.InvariantCulture)),
             ("Cantidad de clientes nuevos", clientesNuevos.ToString(CultureInfo.InvariantCulture))
         };
-        return File(GenerarXlsxPares(pares), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"reporte-{year}-{month:00}.xlsx");
+        return File(GenerarXlsxPares(pares, $"{year}-{month:00}"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"reporte-{year}-{month:00}.xlsx");
     }
 
-    private static byte[] GenerarXlsxPares(List<(string Concepto, string Valor)> pares)
+    private static byte[] GenerarXlsxPares(List<(string Concepto, string Valor)> pares, string periodo = "")
     {
+        string Cell(string col, int r, string valor, int estilo) => $"<c r=\"{col}{r}\" t=\"inlineStr\" s=\"{estilo}\"><is><t>{SecurityElementEscape(valor)}</t></is></c>";
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
-        sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
-        sb.Append("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Concepto</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Valor</t></is></c></row>");
+        sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+        sb.Append("<cols><col min=\"1\" max=\"1\" width=\"30\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"24\" customWidth=\"1\"/></cols><sheetData>");
+        sb.Append($"<row r=\"1\">{Cell("A", 1, "FiscaBT", 1)}</row>");
+        sb.Append($"<row r=\"2\">{Cell("A", 2, "Periodo: " + periodo, 5)}</row>");
+        sb.Append($"<row r=\"3\">{Cell("A", 3, "Generado: " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC", 5)}</row>");
+        sb.Append($"<row r=\"5\">{Cell("A", 5, "Concepto", 2)}{Cell("B", 5, "Valor", 2)}</row>");
         for (var i = 0; i < pares.Count; i++)
-            sb.Append($"<row r=\"{i + 2}\"><c r=\"A{i + 2}\" t=\"inlineStr\"><is><t>{SecurityElementEscape(pares[i].Concepto)}</t></is></c><c r=\"B{i + 2}\" t=\"inlineStr\"><is><t>{SecurityElementEscape(pares[i].Valor)}</t></is></c></row>");
+        {
+            var r = i + 6;
+            var esTotal = pares[i].Concepto.StartsWith("Total", StringComparison.OrdinalIgnoreCase);
+            var estilo = esTotal ? 4 : 3;
+            sb.Append($"<row r=\"{r}\">{Cell("A", r, pares[i].Concepto, estilo)}{Cell("B", r, pares[i].Valor, estilo)}</row>");
+        }
         sb.Append("</sheetData></worksheet>");
+        const string styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"4\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><color rgb=\"FFFFFFFF\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"16\"/><color rgb=\"FF0F2040\"/><name val=\"Calibri\"/></font></fonts><fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF0F2040\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFEAF7F0\"/></patternFill></fill></fills><borders count=\"2\"><border/><border><left style=\"thin\"><color rgb=\"FFDFE6F2\"/></left><right style=\"thin\"><color rgb=\"FFDFE6F2\"/></right><top style=\"thin\"><color rgb=\"FFDFE6F2\"/></top><bottom style=\"thin\"><color rgb=\"FFDFE6F2\"/></bottom></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"6\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"3\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"0\" fontId=\"2\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"/><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyBorder=\"1\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"3\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\"/><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs></styleSheet>";
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
         {
-            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+            Escribir(zip, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>");
             Escribir(zip, "_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
             Escribir(zip, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Reporte\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
-            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
+            Escribir(zip, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
+            Escribir(zip, "xl/styles.xml", styles);
             Escribir(zip, "xl/worksheets/sheet1.xml", sb.ToString());
         }
         return ms.ToArray();
@@ -189,14 +206,25 @@ public class ExportacionesController : ControllerBase
         var year = anio ?? DateTime.UtcNow.Year;
         var month = mes ?? DateTime.UtcNow.Month;
         var facturas = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).ToListAsync();
+        var ids = facturas.Select(f => f.Id).ToList();
+        var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
+        var clientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month);
         var empresa = await _db.Empresas.FirstOrDefaultAsync();
+        var inv = CultureInfo.InvariantCulture;
         var lines = new[]
         {
             empresa != null ? empresa.Nombre : "FiscaBT",
             $"Reporte mensual {year}-{month:00}",
-            $"Total facturado: {facturas.Sum(f => f.Total)}",
-            $"Cantidad de facturas: {facturas.Count}",
-            "Gracias por su preferencia"
+            $"Generado: {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC",
+            "Concepto | Valor",
+            $"Periodo | {year}-{month:00}",
+            $"Total facturado | {facturas.Sum(f => f.Total).ToString(inv)}",
+            $"Total IVA | {facturas.Sum(f => f.Iva).ToString(inv)}",
+            $"Total comisiones | {comisiones.Sum(c => c.MontoComision).ToString(inv)}",
+            $"Total neto | {comisiones.Sum(c => c.NetoComercio).ToString(inv)}",
+            $"Cantidad de facturas | {facturas.Count}",
+            $"Cantidad de clientes nuevos | {clientesNuevos}",
+            $"Generado en FiscaBT - {DateTime.UtcNow:yyyy-MM-dd}"
         };
         return File(GenerarPdfSimple(lines), "application/pdf", $"reporte-{year}-{month:00}.pdf");
     }
