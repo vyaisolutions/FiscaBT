@@ -34,7 +34,7 @@ public class PagosNotasController : ControllerBase
         if (dto.CuentaId.HasValue)
             _db.Movimientos.Add(new Movimiento { CuentaId = dto.CuentaId.Value, Descripcion = $"Abono factura {f.Folio}", Monto = dto.Monto });
         await _db.SaveChangesAsync();
-        var abonado = await _db.Abonos.Where(a => a.FacturaId == id).SumAsync(a => a.Monto);
+        var abonado = (decimal)await _db.Abonos.Where(a => a.FacturaId == id).SumAsync(a => (double)a.Monto);
         if (abonado >= f.Total)
         {
             f.EstadoCobro = "Pagada";

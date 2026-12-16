@@ -26,12 +26,12 @@ public class ReportesController : ControllerBase
                     ClienteId = c.Id,
                     c.Nombre,
                     TotalFacturas = facturas.Count(),
-                    TotalFacturado = facturas.Sum(f => (decimal?)f.Total) ?? 0m,
-                    TotalIva = facturas.Sum(f => (decimal?)f.Iva) ?? 0m
+                    TotalFacturado = facturas.Sum(f => (double?)f.Total) ?? 0d,
+                    TotalIva = facturas.Sum(f => (double?)f.Iva) ?? 0d
                 })
             .OrderByDescending(x => x.TotalFacturado)
             .ToListAsync();
-        var result = rows.Select(x => new TotalPorClienteDto(x.ClienteId, x.Nombre, x.TotalFacturas, x.TotalFacturado, x.TotalIva)).ToList();
+        var result = rows.Select(x => new TotalPorClienteDto(x.ClienteId, x.Nombre, x.TotalFacturas, (decimal)x.TotalFacturado, (decimal)x.TotalIva)).ToList();
         return Ok(result);
     }
 
@@ -47,11 +47,11 @@ public class ReportesController : ControllerBase
                 Anio = g.Key.Year,
                 Mes = g.Key.Month,
                 TotalFacturas = g.Count(),
-                TotalFacturado = g.Sum(f => f.Total)
+                TotalFacturado = g.Sum(f => (double)f.Total)
             })
             .OrderBy(x => x.Mes)
             .ToListAsync();
-        var result = rows.Select(x => new TotalPorMesDto(x.Anio, x.Mes, x.TotalFacturas, x.TotalFacturado)).ToList();
+        var result = rows.Select(x => new TotalPorMesDto(x.Anio, x.Mes, x.TotalFacturas, (decimal)x.TotalFacturado)).ToList();
         return Ok(result);
     }
 
@@ -86,9 +86,9 @@ public class ReportesController : ControllerBase
     public async Task<ActionResult> GastosResumen()
     {
         var ahora = DateTime.UtcNow;
-        var totalMes = await _db.Gastos.Where(g => g.Fecha.Year == ahora.Year && g.Fecha.Month == ahora.Month).SumAsync(g => (decimal?)g.Monto) ?? 0m;
-        var porPagar = await _db.Gastos.Where(g => g.Estado == "Pendiente").SumAsync(g => (decimal?)g.Monto) ?? 0m;
-        var facturado = await _db.Facturas.Where(f => f.Fecha.Year == ahora.Year && f.Fecha.Month == ahora.Month).SumAsync(f => (decimal?)f.Total) ?? 0m;
+        var totalMes = (decimal)(await _db.Gastos.Where(g => g.Fecha.Year == ahora.Year && g.Fecha.Month == ahora.Month).SumAsync(g => (double?)g.Monto) ?? 0d);
+        var porPagar = (decimal)(await _db.Gastos.Where(g => g.Estado == "Pendiente").SumAsync(g => (double?)g.Monto) ?? 0d);
+        var facturado = (decimal)(await _db.Facturas.Where(f => f.Fecha.Year == ahora.Year && f.Fecha.Month == ahora.Month).SumAsync(f => (double?)f.Total) ?? 0d);
         return Ok(new { TotalGastosMes = totalMes, TotalPorPagar = porPagar, Utilidad = facturado - totalMes });
     }
 
@@ -120,7 +120,7 @@ public class ReportesController : ControllerBase
         string? advertencia = null;
         try
         {
-            totalGastos = await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (decimal?)g.Monto) ?? 0m;
+            totalGastos = (decimal)(await _db.Gastos.Where(g => g.Fecha.Year == year && g.Fecha.Month == month).SumAsync(g => (double?)g.Monto) ?? 0d);
         }
         catch
         {
@@ -146,8 +146,8 @@ public class ReportesController : ControllerBase
     private async Task<object> Comparativa(int year, int month)
     {
         var prev = new DateTime(year, month, 1).AddMonths(-1);
-        var actual = await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).SumAsync(f => (decimal?)f.Total) ?? 0m;
-        var anterior = await _db.Facturas.Where(f => f.Fecha.Year == prev.Year && f.Fecha.Month == prev.Month).SumAsync(f => (decimal?)f.Total) ?? 0m;
+        var actual = (decimal)(await _db.Facturas.Where(f => f.Fecha.Year == year && f.Fecha.Month == month).SumAsync(f => (double?)f.Total) ?? 0d);
+        var anterior = (decimal)(await _db.Facturas.Where(f => f.Fecha.Year == prev.Year && f.Fecha.Month == prev.Month).SumAsync(f => (double?)f.Total) ?? 0d);
         var cambio = anterior == 0 ? 0m : Math.Round((actual - anterior) / anterior * 100m, 2);
         return new { FacturadoEsteMes = actual, FacturadoMesAnterior = anterior, PorcentajeCambio = cambio };
     }
@@ -157,8 +157,8 @@ public class ReportesController : ControllerBase
     {
         var totalClientes = await _db.Clientes.CountAsync();
         var totalFacturas = await _db.Facturas.CountAsync();
-        var totalFacturado = await _db.Facturas.SumAsync(f => (decimal?)f.Total) ?? 0m;
-        var totalIva = await _db.Facturas.SumAsync(f => (decimal?)f.Iva) ?? 0m;
+        var totalFacturado = (decimal)(await _db.Facturas.SumAsync(f => (double?)f.Total) ?? 0d);
+        var totalIva = (decimal)(await _db.Facturas.SumAsync(f => (double?)f.Iva) ?? 0d);
         var promedio = totalFacturas > 0 ? totalFacturado / totalFacturas : 0m;
         return Ok(new ResumenDto(totalClientes, totalFacturas, totalFacturado, totalIva, promedio));
     }
