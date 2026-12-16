@@ -5,4 +5,11 @@ obj/
 *.suo
 appsettings.Development.json
 publish/
+publish-*/
 *.zip
+*.db
+*.log
+# Config local con secretos, nunca a git (Staging/Prod leen variables de entorno)
+appsettings.Local.json
+appsettings.Production.json
+prod-backup-*.db
