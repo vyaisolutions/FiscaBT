@@ -173,6 +173,12 @@ pre.detalle { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
 tr.conciliada td { background: #EAF7F0; }
 tr.diferencia td { background: #FDECEC; }
 tr.faltante td { background: #FFF6E8; }
+.badge-urgente { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 6px 14px; border-radius: 999px; background: #FDECEC; border: 1px solid #F3B7BC; color: #7A1620; font-weight: 700; }
+.badge-estado { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.badge-diferencia { background: #FDECEC; color: #7A1620; border: 1px solid #F3B7BC; }
+.badge-faltante { background: #FFF6E8; color: #9A6206; border: 1px solid #F0D9A8; }
+.badge-conciliada { background: #EAF7F0; color: #14532D; border: 1px solid #BFE6CE; }
+.badge-neutro { background: #EEF2F7; color: #0F2040; border: 1px solid var(--line); }
 #conciliacionBody td:nth-child(5), #ultimasConciliacionesBody td:nth-child(3) {
   font-weight: 800; font-size: 12px; letter-spacing: .03em; white-space: nowrap;
 }

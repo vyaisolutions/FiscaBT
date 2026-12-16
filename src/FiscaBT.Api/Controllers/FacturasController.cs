@@ -15,29 +15,43 @@ public class FacturasController : ControllerBase
     public FacturasController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento, int? clienteId, decimal? montoMin, string? estadoCobro)
+    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento, int? clienteId, decimal? montoMin, string? estadoCobro, string? mes)
     {
         var q = _db.Facturas.Include(f => f.Cliente).AsQueryable();
         if (clienteId.HasValue)
             q = q.Where(f => f.ClienteId == clienteId.Value);
         if (montoMin.HasValue)
             q = q.Where(f => f.Total >= montoMin.Value);
+        if (!string.IsNullOrWhiteSpace(mes) && mes.Trim().Length >= 7
+            && int.TryParse(mes.Trim().Substring(0, 4), out var mesAnio)
+            && int.TryParse(mes.Trim().Substring(5, 2), out var mesNum)
+            && mesNum >= 1 && mesNum <= 12)
+            q = q.Where(f => f.Fecha.Year == mesAnio && f.Fecha.Month == mesNum);
         if (!string.IsNullOrWhiteSpace(estadoCobro))
         {
-            var estado = estadoCobro.Trim().ToUpperInvariant() switch
+            var clave = estadoCobro.Trim().ToUpperInvariant();
+            if (clave == "VENCIDA")
             {
-                "PAGADA" => "Pagada",
-                "PENDIENTE" => "Pendiente",
-                "PARCIAL" => "Parcial",
-                _ => estadoCobro.Trim()
-            };
-            q = q.Where(f => f.EstadoCobro == estado);
+                var hoy = DateTime.UtcNow.Date;
+                q = q.Where(f => f.EstadoCobro == "Pendiente" && f.FechaVencimiento != null && f.FechaVencimiento < hoy);
+            }
+            else
+            {
+                var estado = clave switch
+                {
+                    "PAGADA" or "COBRADA" => "Pagada",
+                    "PENDIENTE" => "Pendiente",
+                    "PARCIAL" => "Parcial",
+                    _ => estadoCobro.Trim()
+                };
+                q = q.Where(f => f.EstadoCobro == estado);
+            }
         }
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var term = buscar.Trim();
             var esMonto = decimal.TryParse(term, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var monto);
-            q = q.Where(f => f.Folio.Contains(term) || (f.Cliente != null && f.Cliente.Nombre.Contains(term)) || (esMonto && (f.Total == monto || f.Subtotal == monto)));
+            q = q.Where(f => f.Folio.Contains(term) || f.FolioFiscal.Contains(term) || f.Descripcion.Contains(term) || f.Notas.Contains(term) || (f.Cliente != null && f.Cliente.Nombre.Contains(term)) || (esMonto && (f.Total == monto || f.Subtotal == monto)));
         }
         if (desde.HasValue)
             q = q.Where(f => f.Fecha >= desde.Value);

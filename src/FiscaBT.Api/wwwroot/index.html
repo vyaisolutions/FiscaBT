@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -34,6 +34,7 @@
       </span>
       <button id="changePasswordBtn" type="button">Cambiar mi password</button>
       <button id="alertasBtn" type="button">🔔 <span id="alertasCount">0</span></button>
+      <span id="urgentesBadge" class="badge-urgente" hidden>⚠️ <span id="urgentesCount">0</span></span>
       <button id="auditoriaBtn" type="button" hidden>Auditoría</button>
       <button id="cargarPruebaBtn" type="button" hidden>Cargar datos de prueba</button>
       <button id="borrarPruebaBtn" type="button" class="danger" hidden>Borrar datos de prueba</button>
@@ -115,6 +116,7 @@
       <div class="card"><h2>Gastos por categoría</h2><canvas id="graficaGastos" width="520" height="260"></canvas></div>
     </div>
     <div id="dashboardCards" class="cards"></div>
+    <div class="card"><h2>Por cobrar urgente</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="urgenteBody"></tbody></table></div></div>
     <div id="topClientesCards" class="cards"></div>
   </section>
 
@@ -233,7 +235,8 @@
       <input id="facturaHasta" type="date">
       <select id="facturaClienteFiltro"><option value="">Todo cliente</option></select>
       <input id="facturaMontoMin" type="number" step="0.01" min="0" placeholder="Monto mínimo">
-      <select id="facturaEstadoFiltro"><option value="">Todo estado</option><option value="Pagada">Pagada</option><option value="Pendiente">Pendiente</option><option value="Parcial">Parcial</option></select>
+      <select id="facturaEstadoFiltro"><option value="">Todo estado</option><option value="Pendiente">Pendiente</option><option value="Pagada">Cobrada</option><option value="Parcial">Parcial</option><option value="VENCIDA">Vencida</option></select>
+      <input id="facturaMesFiltro" type="month" title="Mes (AAAA-MM)">
       <select id="facturaDecision"><option value="">Toda decisión</option><option value="APROBADA">APROBADA</option><option value="REVISION">REVISION</option><option value="RECHAZADA">RECHAZADA</option></select>
       <select id="facturaVencimientoFiltro"><option value="">Todo vencimiento</option><option value="VENCIDAS">Vencidas</option><option value="POR_VENCER">Por vencer</option><option value="VIGENTES">Vigentes</option></select>
       <button id="facturaFiltrarBtn" type="button">Filtrar</button>
@@ -241,7 +244,8 @@
       <button id="exportarExcelBtn" type="button" class="primary">Exportar a Excel</button>
       <button id="imprimirFacturasBtn" type="button">Imprimir lista</button>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table></div>
+    <p id="facturasResumen" class="muted"></p>
+    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table></div>
     <pre id="facturaDetalle" class="detalle" hidden></pre>
     <button id="descargarPdfBtn" type="button" hidden>Descargar PDF</button>
     <button id="marcarPagadaBtn" type="button" hidden>Marcar como Pagada</button>
@@ -343,6 +347,6 @@
     <button class="menu-btn" id="menuProbarBtn">✅<span>Probar todo</span></button>
   </nav>
 </div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

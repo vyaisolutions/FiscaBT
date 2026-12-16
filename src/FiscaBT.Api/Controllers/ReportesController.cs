@@ -120,6 +120,28 @@ public class ReportesController : ControllerBase
         });
     }
 
+    [HttpGet("por-cobrar-urgente")]
+    public async Task<ActionResult> PorCobrarUrgente()
+    {
+        var hoy = DateTime.UtcNow.Date;
+        var en3 = hoy.AddDays(3);
+        var pendientes = await _db.Facturas.Include(f => f.Cliente)
+            .Where(f => f.EstadoCobro != "Pagada" && f.FechaVencimiento != null)
+            .OrderBy(f => f.FechaVencimiento)
+            .ToListAsync();
+        object Item(FiscaBT.Api.Models.Factura f)
+        {
+            var dias = (f.FechaVencimiento!.Value.Date - hoy).Days;
+            var marca = dias < 0 ? "VENCIDA" : dias <= 3 ? "POR_VENCER" : "AL_CORRIENTE";
+            return new { f.Id, f.Folio, Cliente = f.Cliente != null ? f.Cliente.Nombre : "", f.Total, f.FechaVencimiento, DiasRestantes = dias, Marca = marca };
+        };
+        return Ok(new
+        {
+            Vencidas = pendientes.Count(f => f.FechaVencimiento < hoy),
+            PorVencer3Dias = pendientes.Count(f => f.FechaVencimiento >= hoy && f.FechaVencimiento <= en3),
+            Items = pendientes.Take(5).Select(Item).ToList()
+        });
+    }
     // FIX 2 - TotalNeto ahora cuenta TODAS las facturas, aunque no tengan Comision guardada
     [HttpGet("mensual")]
     public async Task<ActionResult> Mensual(int? anio, int? mes)

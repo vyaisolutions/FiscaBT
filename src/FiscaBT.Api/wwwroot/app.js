@@ -170,7 +170,28 @@ async function initApp() {
   $("respaldoCompletoBtn").hidden = !isAdmin();
   $("empresaBtn").hidden = !isAdmin();
   $("apiKeysBtn").hidden = !isAdmin();
-  await Promise.all([loadDashboard(), loadReportes(), loadClientes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda(), loadProveedores(), loadGastos(), loadProductos(), loadCuentas(), loadEmpresas(), loadNotificaciones()]);
+  restaurarFiltrosFacturas();
+  await loadClientes();
+  await Promise.all([loadDashboard(), loadReportes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadUrgente(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda(), loadProveedores(), loadGastos(), loadProductos(), loadCuentas(), loadEmpresas(), loadNotificaciones()]);
+}
+
+const FILTROS_FACTURAS_KEY = "fisca_filtros_facturas";
+function guardarFiltrosFacturas() {
+  const f = { buscar: $("facturaBuscar").value, desde: $("facturaDesde").value, hasta: $("facturaHasta").value, clienteId: $("facturaClienteFiltro").value, montoMin: $("facturaMontoMin").value, estadoCobro: $("facturaEstadoFiltro").value, decision: $("facturaDecision").value, vencimiento: $("facturaVencimientoFiltro").value, mes: $("facturaMesFiltro").value };
+  try { localStorage.setItem(FILTROS_FACTURAS_KEY, JSON.stringify(f)); } catch { }
+}
+function restaurarFiltrosFacturas() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FILTROS_FACTURAS_KEY) || "{}");
+    if (f.buscar) $("facturaBuscar").value = f.buscar;
+    if (f.desde) $("facturaDesde").value = f.desde;
+    if (f.hasta) $("facturaHasta").value = f.hasta;
+    if (f.montoMin) $("facturaMontoMin").value = f.montoMin;
+    if (f.estadoCobro) $("facturaEstadoFiltro").value = f.estadoCobro;
+    if (f.decision) $("facturaDecision").value = f.decision;
+    if (f.vencimiento) $("facturaVencimientoFiltro").value = f.vencimiento;
+    if (f.mes) $("facturaMesFiltro").value = f.mes;
+  } catch { }
 }
 
 async function loadDashboard() {
@@ -308,7 +329,7 @@ $("probarTodoBtn").addEventListener("click", async () => {
     ["Salud", () => api("/health").catch(() => api("/api/Reportes/resumen"))],
     ["Dashboard", loadDashboard], ["Reportes", loadReportes], ["Clientes", loadClientes],
     ["Facturas", loadFacturas], ["Conciliacion", loadConciliacion], ["Graficas", loadGraficas],
-    ["Alertas", loadAlertas], ["Cobro", loadCobro], ["ReporteMensual", loadReporteMensual],
+    ["Alertas", loadAlertas], ["Cobro", loadCobro], ["Urgente", loadUrgente], ["ReporteMensual", loadReporteMensual],
     ["Cotizaciones", loadCotizaciones], ["Conceptos", loadConceptos], ["Recurrentes", loadRecurrentes],
     ["Agenda", loadAgenda], ["Proveedores", loadProveedores], ["Gastos", loadGastos],
     ["Productos", loadProductos], ["Cuentas", loadCuentas], ["Notificaciones", loadNotificaciones]
@@ -360,6 +381,13 @@ async function loadClientes() {
   const filtroVal = filtroSel.value;
   filtroSel.innerHTML = `<option value="">Todo cliente</option>` + clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
   filtroSel.value = filtroVal;
+  if (!window._clienteFiltroRestaurado) {
+    window._clienteFiltroRestaurado = true;
+    try {
+      const f = JSON.parse(localStorage.getItem(FILTROS_FACTURAS_KEY) || "{}");
+      if (f.clienteId) filtroSel.value = f.clienteId;
+    } catch { }
+  }
 }
 $("clienteBuscarBtn").addEventListener("click", () => loadClientes().catch(e => showMsg(e.message)));
 $("clienteBuscar").addEventListener("input", () => loadClientes().catch(e => showMsg(e.message)));
@@ -419,13 +447,32 @@ function facturaQuery() {
   if ($("facturaEstadoFiltro").value) params.set("estadoCobro", $("facturaEstadoFiltro").value);
   if ($("facturaDecision").value) params.set("decision", $("facturaDecision").value);
   if ($("facturaVencimientoFiltro").value) params.set("vencimiento", $("facturaVencimientoFiltro").value);
+  if ($("facturaMesFiltro").value) params.set("mes", $("facturaMesFiltro").value);
+  guardarFiltrosFacturas();
   const q = params.toString();
   return q ? "?" + q : "";
 }
 
+function estadoFacturaBadge(f) {
+  if (f.estadoCobro === "Pagada") return ["COBRADA", "conciliada"];
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  if (f.fechaVencimiento) {
+    const v = new Date(f.fechaVencimiento);
+    v.setHours(0, 0, 0, 0);
+    if (v < hoy) return ["VENCIDA", "diferencia"];
+    const dias = Math.round((v - hoy) / 86400000);
+    if (dias <= 3) return [`VENCE EN ${dias} DÍA${dias === 1 ? "" : "S"}`, "faltante"];
+  }
+  return [f.estadoCobro === "Parcial" ? "PARCIAL" : "PENDIENTE", ""];
+}
 async function loadFacturas() {
   const data = await api("/api/Facturas" + facturaQuery());
-  $("facturasBody").innerHTML = data.map(f => `<tr><td>${f.id}</td><td>${f.folio}</td><td>${f.cliente ? f.cliente.nombre : f.clienteId}</td><td>${money(f.subtotal)}</td><td>${money(f.iva)}</td><td>${money(f.total)}</td><td><button type="button" onclick="verFactura(${f.id})">Ver detalle</button> ${isOperador() ? "" : `<button type="button" onclick="clonarFactura(${f.id})">Clonar Factura</button>`} ${isAdmin() ? `<button type="button" class="danger" onclick="borrarFactura(${f.id})">Borrar</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7">Sin resultados</td></tr>`;
+  const total = data.reduce((s, f) => s + Number(f.total || 0), 0);
+  $("facturasResumen").textContent = `${data.length} facturas - Total: ${money(total)}`;
+  $("facturasBody").innerHTML = data.map(f => {
+    const [badge, clase] = estadoFacturaBadge(f);
+    return `<tr class="${clase}"><td>${f.id}</td><td>${f.folio}</td><td>${f.cliente ? f.cliente.nombre : f.clienteId}</td><td>${money(f.subtotal)}</td><td>${money(f.iva)}</td><td>${money(f.total)}</td><td><span class="badge-estado badge-${clase || "neutro"}">${badge}</span></td><td><button type="button" onclick="verFactura(${f.id})">Ver detalle</button> ${isOperador() ? "" : `<button type="button" onclick="clonarFactura(${f.id})">Clonar Factura</button>`} ${isAdmin() ? `<button type="button" class="danger" onclick="borrarFactura(${f.id})">Borrar</button>` : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="8">No hay facturas con esos filtros</td></tr>`;
 }
 $("facturaFiltrarBtn").addEventListener("click", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaBuscar").addEventListener("input", () => loadFacturas().catch(e => showMsg(e.message)));
@@ -434,7 +481,8 @@ $("facturaEstadoFiltro").addEventListener("change", () => loadFacturas().catch(e
 $("facturaMontoMin").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaDecision").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
 $("facturaVencimientoFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
-$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaClienteFiltro").value = ""; $("facturaMontoMin").value = ""; $("facturaEstadoFiltro").value = ""; $("facturaDecision").value = ""; $("facturaVencimientoFiltro").value = ""; loadFacturas().catch(e => showMsg(e.message)); });
+$("facturaMesFiltro").addEventListener("change", () => loadFacturas().catch(e => showMsg(e.message)));
+$("facturaLimpiarBtn").addEventListener("click", () => { $("facturaBuscar").value = ""; $("facturaDesde").value = ""; $("facturaHasta").value = ""; $("facturaClienteFiltro").value = ""; $("facturaMontoMin").value = ""; $("facturaEstadoFiltro").value = ""; $("facturaDecision").value = ""; $("facturaVencimientoFiltro").value = ""; $("facturaMesFiltro").value = ""; guardarFiltrosFacturas(); loadFacturas().catch(e => showMsg(e.message)); });
 
 async function descargarArchivo(url, nombre) {
   const res = await fetch(url, { credentials: "same-origin" });
@@ -530,6 +578,19 @@ async function loadCobro() {
   const fila = x => `<tr><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td></tr>`;
   $("porVencerBody").innerHTML = d.porVencer.map(fila).join("") || `<tr><td colspan="4">Sin facturas por vencer</td></tr>`;
   $("vencidasBody").innerHTML = d.vencidas.map(fila).join("") || `<tr><td colspan="4">Sin facturas vencidas</td></tr>`;
+}
+
+async function loadUrgente() {
+  const d = await api("/api/Reportes/por-cobrar-urgente");
+  const badge = $("urgentesBadge");
+  const total = Number(d.vencidas || 0) + Number(d.porVencer3Dias || 0);
+  badge.hidden = total === 0;
+  $("urgentesCount").textContent = total;
+  $("urgenteBody").innerHTML = (d.items || []).map(x => {
+    const etiqueta = x.marca === "VENCIDA" ? "VENCIDA" : x.marca === "POR_VENCER" ? `VENCE EN ${x.diasRestantes} DÍA${x.diasRestantes === 1 ? "" : "S"}` : "AL CORRIENTE";
+    const clase = x.marca === "VENCIDA" ? "diferencia" : x.marca === "POR_VENCER" ? "faltante" : "";
+    return `<tr class="${clase}"><td>${x.folio}</td><td>${x.cliente}</td><td>${money(x.total)}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td><span class="badge-estado badge-${clase || "neutro"}">${etiqueta}</span></td></tr>`;
+  }).join("") || `<tr><td colspan="5">Sin pendientes</td></tr>`;
 }
 
 async function loadReporteMensual() {
