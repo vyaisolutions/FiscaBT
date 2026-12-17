@@ -66,6 +66,15 @@ Build 0 errores 0 warnings, tests 110/110 dos veces. Staging: health 200, estado
 
 En Prod NO probar nada de esto todavía. Prod sigue limpio hasta que se autorice.
 
+## Verificación autónoma 2026-12-17 (sin tocar Prod, nada borrado)
+
+- Commit `b945ce0` (Fase 25). Build Release local: 0 errores, 0 warnings.
+- Tests: 142 casos (114 Fact + 6 Theory con 28 InlineData). CI en este commit: Staging run 15 y Prod run 10, pasos Build + Test + Deploy en success.
+- `/health` Staging 200 y Prod 200 (`{"status":"ok"}`).
+- `POST /api/Admin/limpiar-f004-f005`: la ruta existe (GET responde 405, no 404 ni 500) y el controlador exige `[Authorize(Roles="Admin")]`, así que sin login responde 401. Dormido, NO ejecutado en Prod.
+- `ADMIN_PASSWORD`: solo se lee de variable de entorno (`Program.cs`); `appsettings.json` sin passwords; historial sin valores. Fix: el login ya no sugiere password en el placeholder.
+- Siguen pendientes solo tus 3 clics (respaldo, ADMIN_PASSWORD en Portal, limpieza por swagger).
+
 ## Probar Fases 16-20 en Staging (sin tocar Prod)
 
 1. Fase 16: abre Staging en celular (o DevTools 375px): menú inferior con 5 iconos, botón Más despliega el resto, botón flotante "+" abre Facturas, lista de facturas en tarjetas sin scroll lateral.
