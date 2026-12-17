@@ -175,6 +175,28 @@ por mes y Top 5.
 Verificación de cierre de la V1: `dotnet build` con 0 errores y 0 warnings, y la API
 respondiendo en http://localhost:5111/ con los secretos cargados solo por entorno.
 
+## Estado actual — Fases 1-10 al 100%
+
+| Fase | Contenido | Tests |
+|---|---|---|
+| 1-3 | Auth JWT, Facturas, Reportes, frontend SPA | ✅ |
+| 4 Antifraude | Score, umbrales 40/70 | ✅ |
+| 5 Conciliación | CSV, 4 estados | ✅ |
+| 6 Dashboard | Tarjetas, gráficas, top 5 | ✅ |
+| 7-8 Deploy + UX | Staging/Prod, menú grid, cuadro Probar todo | ✅ |
+| 9 Filtros + recordatorios | Filtros AND, urgentes top 5, badges, persistencia | ✅ |
+| 10 Limpieza | Endpoint exacto F-004/F-005, ADMIN_PASSWORD por entorno | ✅ |
+
+Resultado actual: **61 de 61 tests en verde** (`dotnet test FiscaBT.sln`).
+
+## Operación
+
+- **Desplegar:** push a `main` -> GitHub Actions despliega Staging y Prod solos.
+- **ADMIN_PASSWORD:** solo vive en Azure App Settings (Portal > App Service > Configuration). Nunca en código ni commits.
+- **Respaldo Prod:** entrar como Admin > Dashboard > Descargar respaldo, verificar ~100+ KB.
+- **Limpieza test:** `/swagger` > `POST /api/Admin/limpiar-f004-f005` con sesión Admin (solo esos folios).
+- **Tests:** `dotnet build FiscaBT.sln` (0 errores) y `dotnet test FiscaBT.sln` (verdes).
+
 ## V2 Producción — Pendiente
 
 Esto **no** está implementado en la V1 y requiere diseño, certificación y acuerdos
