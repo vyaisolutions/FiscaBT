@@ -52,6 +52,10 @@ En Prod NO probar nada de esto todavía: Prod sigue limpio (Facturas 0, $0) hast
 
 Build 0 errores 0 warnings, tests 91/91 dos veces. Staging: health 200, limpiar/auditoria/respaldos/facturas/abonos/archivos 401 sin login, Actions Staging+Prod en verde. Bug encontrado y corregido: Solo Ver recibía 403 en logout y change-password (commit fix). PDF con nulos OK. Sesión 8h, lockout 429 y folio duplicado verificados en código + tests.
 
+## Verificación profunda Fases 16-20 (2026-12-17, automática)
+
+Build 0 errores 0 warnings, tests 110/110 dos veces. Staging: health 200, estado/conta/config 401 sin login, portal con token malo 404, /c/* sirve shell con mensaje genérico. Actions Staging+Prod en verde. Bug encontrado y corregido: rate limit estaba después de auth y nunca disparaba 429 (se movió antes de autenticación, commit fix). Menú móvil, FAB, cierre de mes, portal y duplicados verificados en código + tests.
+
 ## Probar Fases 16-20 en Staging (sin tocar Prod)
 
 1. Fase 16: abre Staging en celular (o DevTools 375px): menú inferior con 5 iconos, botón Más despliega el resto, botón flotante "+" abre Facturas, lista de facturas en tarjetas sin scroll lateral.

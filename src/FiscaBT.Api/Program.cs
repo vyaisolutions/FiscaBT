@@ -230,6 +230,27 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
     app.UseSwaggerUI();
 }
 
+var rateLimit = new FiscaBT.Api.Servicios.RateLimitService();
+app.Use(async (context, next) =>
+{
+    var rutaApi = context.Request.Path.Value ?? "";
+    if (rutaApi.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+    {
+        var ipReq = context.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+        if (!rateLimit.Permitir(ipReq, DateTime.UtcNow))
+        {
+            context.Response.StatusCode = 429;
+            await context.Response.WriteAsync("Demasiadas solicitudes, intenta en un minuto");
+            return;
+        }
+    }
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "same-origin";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
+    await next();
+});
+
 app.UseCors("FiscaCors");
 
 app.UseHttpsRedirection();
@@ -259,27 +280,6 @@ app.Use(async (context, next) =>
             return;
         }
     }
-    await next();
-});
-
-var rateLimit = new FiscaBT.Api.Servicios.RateLimitService();
-app.Use(async (context, next) =>
-{
-    var rutaApi = context.Request.Path.Value ?? "";
-    if (rutaApi.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
-    {
-        var ipReq = context.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
-        if (!rateLimit.Permitir(ipReq, DateTime.UtcNow))
-        {
-            context.Response.StatusCode = 429;
-            await context.Response.WriteAsync("Demasiadas solicitudes, intenta en un minuto");
-            return;
-        }
-    }
-    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    context.Response.Headers["X-Frame-Options"] = "DENY";
-    context.Response.Headers["Referrer-Policy"] = "same-origin";
-    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
     await next();
 });
 
