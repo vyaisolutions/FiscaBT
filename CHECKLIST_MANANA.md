@@ -47,3 +47,7 @@ Staging: https://fiscabt-staging.azurewebsites.net (usuario admin@test.com).
 5. Fase 15: en Clientes/Facturas aparecen ◀ ▶ con "Página 1 de N". Cambia el selector de empresa arriba: los datos se filtran por empresa.
 
 En Prod NO probar nada de esto todavía: Prod sigue limpio (Facturas 0, $0) hasta que se autorice.
+
+## Verificación profunda Fases 11-15 (2026-12-17, automática)
+
+Build 0 errores 0 warnings, tests 91/91 dos veces. Staging: health 200, limpiar/auditoria/respaldos/facturas/abonos/archivos 401 sin login, Actions Staging+Prod en verde. Bug encontrado y corregido: Solo Ver recibía 403 en logout y change-password (commit fix). PDF con nulos OK. Sesión 8h, lockout 429 y folio duplicado verificados en código + tests.

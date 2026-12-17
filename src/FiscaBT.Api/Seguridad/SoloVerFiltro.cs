@@ -9,7 +9,11 @@ public class SoloVerFiltro : IAsyncActionFilter
     {
         var metodo = context.HttpContext.Request.Method;
         var soloLectura = HttpMethods.IsGet(metodo) || HttpMethods.IsHead(metodo) || HttpMethods.IsOptions(metodo);
-        if (!soloLectura && context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Solo Ver")
+        var ruta = context.HttpContext.Request.Path.Value ?? "";
+        var esAuthPropia = ruta.StartsWith("/api/Auth/login", StringComparison.OrdinalIgnoreCase)
+            || ruta.StartsWith("/api/Auth/logout", StringComparison.OrdinalIgnoreCase)
+            || ruta.StartsWith("/api/Auth/change-password", StringComparison.OrdinalIgnoreCase);
+        if (!soloLectura && !esAuthPropia && context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Solo Ver")
         {
             context.Result = new ObjectResult("Solo lectura") { StatusCode = 403 };
             return;
