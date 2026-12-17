@@ -135,6 +135,7 @@ public class ClientesController : ControllerBase
     private string? ValidarCliente(Cliente c)
     {
         if (string.IsNullOrWhiteSpace(c.Nombre)) return "El cliente debe tener nombre";
+        if (FiscaBT.Api.Servicios.Higiene.TieneHtml(c.Nombre) || FiscaBT.Api.Servicios.Higiene.TieneHtml(c.Notas)) return "No se permite HTML en nombre ni notas";
         var rfc = (c.Rfc ?? "").Trim();
         if (rfc.Length != 12 && rfc.Length != 13) return "El RFC debe tener 12 o 13 caracteres";
         try { _ = new System.Net.Mail.MailAddress(c.Email ?? ""); }

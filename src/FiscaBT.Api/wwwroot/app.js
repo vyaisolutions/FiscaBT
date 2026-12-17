@@ -190,7 +190,7 @@ async function initApp() {
   }
   actualizarSesionInfo();
   $("auditoriaBtn").hidden = !isAdmin();
-  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"], #mainMenu .menu-btn[data-target="contaPanel"]').forEach(b => b.hidden = !isAdmin());
+  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"], #mainMenu .menu-btn[data-target="contaPanel"], #mainMenu .menu-btn[data-target="estadoPanel"]').forEach(b => b.hidden = !isAdmin());
   $("borrarPruebaBtn").hidden = !isAdmin();
   $("cargarPruebaBtn").hidden = !isAdmin();
   if (location.hostname.includes("fiscabt-prod")) { $("cargarPruebaBtn").disabled = true; $("cargarPruebaBtn").textContent = "No disponible en Prod"; }
@@ -791,6 +791,12 @@ async function loadContabilidad() {
   $("contaBody").innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${typeof v === "number" ? money(v) : v}</td></tr>`).join("");
   $("contaMsg").textContent = "";
 }
+async function loadEstado() {
+  const r = await api("/api/Admin/estado");
+  const filas = [["Version", r.version], ["Salud", r.salud], ["Facturas", r.facturas], ["Ultimo respaldo", r.ultimoRespaldo || "ninguno"], ["Peso respaldo", r.pesoRespaldoBytes], ["Ultimo deploy", String(r.ultimoDeploy).slice(0, 19).replace("T", " ")], ["Tests", r.tests]];
+  $("estadoBody").innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+}
+$("estadoVerBtn").addEventListener("click", () => loadEstado().catch(e => showMsg(e.message)));
 window.copiarPortalLink = async id => {
   try {
     const r = await api("/api/Clientes/" + id + "/portal-link", { method: "POST" });
@@ -855,6 +861,7 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
   if (b.dataset.target === "respaldosPanel") { try { await loadRespaldos(); } catch (e) { showMsg(e.message); } }
   if (b.dataset.target === "configPanel") { try { await loadConfig(); } catch (e) { showMsg(e.message); } }
   if (b.dataset.target === "contaPanel") { try { await loadContabilidad(); } catch (e) { showMsg(e.message); } }
+  if (b.dataset.target === "estadoPanel") { try { await loadEstado(); } catch (e) { showMsg(e.message); } }
   document.querySelectorAll("#mainMenu .menu-btn").forEach(x => x.classList.remove("activo"));
   b.classList.add("activo");
 }));

@@ -98,6 +98,8 @@ public class FacturasController : ControllerBase
             return BadRequest("El ClienteId no existe");
         if (await _db.Facturas.AnyAsync(f => f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
             return BadRequest("Ese folio ya existe para este cliente");
+        if (FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Notas) || FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Descripcion))
+            return BadRequest("No se permite HTML en notas ni descripcion");
         if (string.IsNullOrWhiteSpace(factura.EstadoCobro)) factura.EstadoCobro = "Pendiente";
         var desc = Math.Clamp(factura.DescuentoPorcentaje, 0m, 100m);
         var baseDesc = Math.Round(factura.Subtotal * (1m - desc / 100m), 2, MidpointRounding.AwayFromZero);
@@ -149,6 +151,8 @@ public class FacturasController : ControllerBase
             return BadRequest("Mes cerrado, no se puede editar");
         if (await _db.Facturas.AnyAsync(f => f.Id != id && f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
             return BadRequest("Ese folio ya existe para este cliente");
+        if (FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Notas) || FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Descripcion))
+            return BadRequest("No se permite HTML en notas ni descripcion");
         existing.ClienteId = factura.ClienteId;
         existing.FechaVencimiento = factura.FechaVencimiento;
         existing.EstadoCobro = string.IsNullOrWhiteSpace(factura.EstadoCobro) ? existing.EstadoCobro : factura.EstadoCobro;

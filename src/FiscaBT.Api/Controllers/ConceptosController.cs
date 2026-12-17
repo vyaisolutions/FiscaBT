@@ -20,6 +20,8 @@ public class ConceptosController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Post(Concepto concepto)
     {
+        if (FiscaBT.Api.Servicios.Higiene.TieneHtml(concepto.Nombre) || FiscaBT.Api.Servicios.Higiene.TieneHtml(concepto.Descripcion))
+            return BadRequest("No se permite HTML en nombre ni descripcion");
         _db.Conceptos.Add(concepto);
         await _db.SaveChangesAsync();
         return Ok(concepto);
@@ -30,6 +32,8 @@ public class ConceptosController : ControllerBase
     {
         var e = await _db.Conceptos.FindAsync(id);
         if (e == null) return NotFound();
+        if (FiscaBT.Api.Servicios.Higiene.TieneHtml(concepto.Nombre) || FiscaBT.Api.Servicios.Higiene.TieneHtml(concepto.Descripcion))
+            return BadRequest("No se permite HTML en nombre ni descripcion");
         e.Nombre = concepto.Nombre;
         e.Descripcion = concepto.Descripcion;
         e.Precio = concepto.Precio;

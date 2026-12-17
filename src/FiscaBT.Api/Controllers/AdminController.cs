@@ -492,4 +492,39 @@ public class AdminController : ControllerBase
     }
 
     public record ConfigDto(string? SmtpHost, string? SmtpPort, string? SmtpUser, string? WhatsappNumero);
+
+    [HttpGet("estado")]
+    public async Task<IActionResult> Estado()
+    {
+        string salud;
+        int totalFacturas = 0;
+        try
+        {
+            totalFacturas = await _db.Facturas.CountAsync();
+            salud = "ok";
+        }
+        catch
+        {
+            salud = "error";
+        }
+        string? ultimoRespaldo = null;
+        long pesoRespaldo = 0;
+        try
+        {
+            var ultimo = FiscaBT.Api.Servicios.RespaldoService.Listar(CarpetaRespaldos()).FirstOrDefault();
+            if (ultimo != null) { ultimoRespaldo = ultimo.Nombre; pesoRespaldo = ultimo.PesoBytes; }
+        }
+        catch { }
+        var ensamblado = typeof(Program).Assembly;
+        var version = ensamblado.GetName().Version?.ToString() ?? "1.0.0";
+        DateTime ultimoDeploy;
+        try { ultimoDeploy = System.IO.File.GetLastWriteTimeUtc(ensamblado.Location); }
+        catch { ultimoDeploy = DateTime.UtcNow; }
+        return Ok(new
+        {
+            version, salud, facturas = totalFacturas, ultimoRespaldo,
+            pesoRespaldoBytes = pesoRespaldo, ultimoDeploy,
+            tests = "Ver workflow Deploy en GitHub Actions"
+        });
+    }
 }
