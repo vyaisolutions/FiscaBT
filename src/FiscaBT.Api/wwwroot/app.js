@@ -185,6 +185,7 @@ async function initApp() {
   }
   actualizarSesionInfo();
   $("auditoriaBtn").hidden = !isAdmin();
+  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"]').forEach(b => b.hidden = !isAdmin());
   $("borrarPruebaBtn").hidden = !isAdmin();
   $("cargarPruebaBtn").hidden = !isAdmin();
   if (location.hostname.includes("fiscabt-prod")) { $("cargarPruebaBtn").disabled = true; $("cargarPruebaBtn").textContent = "No disponible en Prod"; }
@@ -388,6 +389,7 @@ $("probarTodoBtn").addEventListener("click", async () => {
     ["Agenda", loadAgenda], ["Proveedores", loadProveedores], ["Gastos", loadGastos],
     ["Productos", loadProductos], ["Cuentas", loadCuentas], ["Notificaciones", loadNotificaciones]
   ];
+  if (typeof isAdmin === "function" && isAdmin()) paginas.push(["Respaldos", loadRespaldos]);
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fallos = [];
   for (const [nombre, cargar] of paginas) {
@@ -702,6 +704,46 @@ $("auditoriaBtn").addEventListener("click", async () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden) { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
 });
+function formatoPeso(b) {
+  if (b == null) return "";
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1048576).toFixed(2) + " MB";
+}
+async function loadRespaldos() {
+  const rows = await api("/api/Admin/respaldos");
+  $("respaldosBody").innerHTML = rows.map(r => `<tr><td>${String(r.fechaUtc).slice(0, 19).replace("T", " ")}</td><td>${r.nombre}</td><td>${formatoPeso(r.pesoBytes)}</td><td><button type="button" data-descargar="${r.nombre}">Descargar</button> <button type="button" data-restaurar="${r.nombre}">Restaurar</button></td></tr>`).join("") || `<tr><td colspan="4">Sin respaldos todavía</td></tr>`;
+  $("respaldosBody").querySelectorAll("[data-descargar]").forEach(b => b.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/Admin/respaldos/" + encodeURIComponent(b.dataset.descargar), { credentials: "same-origin" });
+      if (!res.ok) throw new Error("No se pudo descargar (" + res.status + ")");
+      const blob = await res.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = b.dataset.descargar;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (e) { showMsg(e.message); }
+  }));
+  $("respaldosBody").querySelectorAll("[data-restaurar]").forEach(b => b.addEventListener("click", async () => {
+    const confirma = prompt("Vas a SOBRESCRIBIR la base actual con " + b.dataset.restaurar + ". Se guarda un respaldo previo primero. Escribe RESTAURAR para confirmar:");
+    if (confirma !== "RESTAURAR") return;
+    try {
+      $("respaldosMsg").textContent = "Restaurando...";
+      const r = await api("/api/Admin/respaldos/restaurar", { method: "POST", body: JSON.stringify({ nombre: b.dataset.restaurar, confirmacion: "RESTAURAR" }) });
+      $("respaldosMsg").textContent = "Restaurado " + r.restaurado + ". Recarga la página.";
+      await loadRespaldos();
+    } catch (e) { $("respaldosMsg").textContent = ""; showMsg(e.message); }
+  }));
+}
+$("crearRespaldoBtn").addEventListener("click", async () => {
+  try {
+    $("respaldosMsg").textContent = "Creando respaldo...";
+    const r = await api("/api/Admin/respaldos", { method: "POST" });
+    $("respaldosMsg").textContent = "Respaldo creado: " + r.archivo;
+    await loadRespaldos();
+  } catch (e) { $("respaldosMsg").textContent = ""; showMsg(e.message); }
+});
 
 document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.addEventListener("click", async () => {
   const el = $(b.dataset.target);
@@ -709,6 +751,7 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
   el.hidden = false;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   if (b.dataset.target === "auditoriaPanel") { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
+  if (b.dataset.target === "respaldosPanel") { try { await loadRespaldos(); } catch (e) { showMsg(e.message); } }
   document.querySelectorAll("#mainMenu .menu-btn").forEach(x => x.classList.remove("activo"));
   b.classList.add("activo");
 }));

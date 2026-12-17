@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -39,11 +39,11 @@ public class AdminController : ControllerBase
         var rfc = (datos.Rfc ?? "").Trim();
         if (rfc.Length < 12 || rfc.Length > 13) return "RFC debe tener 12-13 caracteres";
         var tel = new string((datos.Telefono ?? "").Where(char.IsDigit).ToArray());
-        if (tel.Length != 10) return "Teléfono debe tener 10 dígitos";
+        if (tel.Length != 10) return "TelÃ©fono debe tener 10 dÃ­gitos";
         var email = (datos.Email ?? "").Trim();
         try { _ = new System.Net.Mail.MailAddress(email); }
-        catch { return "Email no válido"; }
-        if (string.IsNullOrWhiteSpace(datos.Direccion)) return "Falta Dirección";
+        catch { return "Email no vÃ¡lido"; }
+        if (string.IsNullOrWhiteSpace(datos.Direccion)) return "Falta DirecciÃ³n";
         return null;
     }
 
@@ -216,7 +216,7 @@ public class AdminController : ControllerBase
         var proveedoresDatos = new[]
         {
             (Nombre: "[PRUEBA] Office Depot", Rfc: "ODM260101AA1"),
-            (Nombre: "[PRUEBA] Amazon México", Rfc: "AMZ260101BB2"),
+            (Nombre: "[PRUEBA] Amazon MÃ©xico", Rfc: "AMZ260101BB2"),
             (Nombre: "[PRUEBA] Telcel", Rfc: "TEL260101CC3")
         };
         var proveedores = new List<FiscaBT.Api.Models.Proveedor>();
@@ -279,9 +279,9 @@ public class AdminController : ControllerBase
 
         var gastosDatos = new[]
         {
-            (Proveedor: 0, Concepto: "[PRUEBA] Papelería", Monto: 500m, Categoria: "Papelería"),
+            (Proveedor: 0, Concepto: "[PRUEBA] PapelerÃ­a", Monto: 500m, Categoria: "PapelerÃ­a"),
             (Proveedor: 2, Concepto: "[PRUEBA] Internet", Monto: 1200m, Categoria: "Internet"),
-            (Proveedor: 1, Concepto: "[PRUEBA] Papelería Amazon", Monto: 800m, Categoria: "Papelería")
+            (Proveedor: 1, Concepto: "[PRUEBA] PapelerÃ­a Amazon", Monto: 800m, Categoria: "PapelerÃ­a")
         };
         foreach (var d in gastosDatos)
         {
@@ -327,7 +327,7 @@ public class AdminController : ControllerBase
         var connectionString = _db.Database.GetConnectionString();
         if (string.IsNullOrWhiteSpace(connectionString) ||
             !connectionString.TrimStart().StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
-            return BadRequest("El respaldo solo está disponible con SQLite");
+            return BadRequest("El respaldo solo estÃ¡ disponible con SQLite");
 
         var tempRoot = Path.Combine(Path.GetTempPath(), "fiscabt-backups");
         Directory.CreateDirectory(tempRoot);
@@ -350,4 +350,86 @@ public class AdminController : ControllerBase
             try { if (System.IO.File.Exists(tempFile)) System.IO.File.Delete(tempFile); } catch { }
         }
     }
+    private string CarpetaRespaldos()
+    {
+        var root = _env?.ContentRootPath ?? Directory.GetCurrentDirectory();
+        return FiscaBT.Api.Servicios.RespaldoService.Carpeta(root);
+    }
+
+    private void AuditarRespaldo(string accion, string detalle)
+    {
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Accion = accion,
+            Detalle = detalle,
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? ""
+        });
+    }
+
+    [HttpGet("respaldos")]
+    public IActionResult Respaldos()
+    {
+        return Ok(FiscaBT.Api.Servicios.RespaldoService.Listar(CarpetaRespaldos()));
+    }
+
+    [HttpPost("respaldos")]
+    public async Task<IActionResult> CrearRespaldo()
+    {
+        var cs = _db.Database.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) ||
+            !cs.TrimStart().StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("El respaldo solo esta disponible con SQLite");
+        var destino = await FiscaBT.Api.Servicios.RespaldoService.CrearRespaldoAsync(cs, CarpetaRespaldos());
+        AuditarRespaldo("CREAR_RESPALDO", Path.GetFileName(destino));
+        await _db.SaveChangesAsync();
+        return Ok(new { archivo = Path.GetFileName(destino) });
+    }
+
+    [HttpGet("respaldos/{nombre}")]
+    public async Task<IActionResult> DescargarRespaldo(string nombre)
+    {
+        if (!FiscaBT.Api.Servicios.RespaldoService.NombreValido(nombre)) return BadRequest("Nombre invalido");
+        var ruta = Path.Combine(CarpetaRespaldos(), nombre);
+        if (!System.IO.File.Exists(ruta)) return NotFound();
+        var bytes = await System.IO.File.ReadAllBytesAsync(ruta);
+        return File(bytes, "application/octet-stream", nombre);
+    }
+
+    [HttpPost("respaldos/restaurar")]
+    public async Task<IActionResult> RestaurarRespaldo([FromBody] RestaurarDto datos)
+    {
+        if (datos?.Confirmacion != "RESTAURAR")
+            return BadRequest("Escribe RESTAURAR para confirmar");
+        if (!FiscaBT.Api.Servicios.RespaldoService.NombreValido(datos.Nombre))
+            return BadRequest("Nombre invalido");
+        var cs = _db.Database.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) ||
+            !cs.TrimStart().StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("Restaurar solo esta disponible con SQLite");
+        var origen = Path.Combine(CarpetaRespaldos(), datos.Nombre);
+        if (!System.IO.File.Exists(origen)) return NotFound();
+        var vivo = cs.Trim().Substring("Data Source=".Length).Split(';')[0].Trim();
+        if (!Path.IsPathRooted(vivo))
+            vivo = Path.Combine(_env?.ContentRootPath ?? Directory.GetCurrentDirectory(), vivo);
+        var previo = await FiscaBT.Api.Servicios.RespaldoService.CrearRespaldoAsync(cs, CarpetaRespaldos());
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            System.IO.File.Copy(origen, vivo, overwrite: true);
+            foreach (var ext in new[] { "-wal", "-shm", "-journal" })
+            {
+                try { var f = vivo + ext; if (System.IO.File.Exists(f)) System.IO.File.Delete(f); } catch { }
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        }
+        AuditarRespaldo("RESTAURAR_RESPALDO", datos.Nombre + " (previo: " + Path.GetFileName(previo) + ")");
+        await _db.SaveChangesAsync();
+        return Ok(new { restaurado = datos.Nombre, respaldoPrevio = Path.GetFileName(previo) });
+    }
+
+    public record RestaurarDto(string Nombre, string Confirmacion);
 }

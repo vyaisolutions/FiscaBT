@@ -92,6 +92,7 @@ builder.Services.AddAuthentication("Bearer")
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddHostedService<FiscaBT.Api.Servicios.RespaldoNocturnoService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
