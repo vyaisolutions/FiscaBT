@@ -219,6 +219,29 @@ Resultado actual: **110 de 110 tests en verde** (`dotnet test FiscaBT.sln`).
 
 Variables nuevas en Azure App Settings (solo nombres, sin valores): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `WHATSAPP_NUMERO`.
 
+## Estado actual — Fases 21-25
+
+| Fase | Contenido |
+|---|---|
+| 21 Link de cobro | `/pagar/[token]` 7 días, pago parcial/total sin sobrepago, alerta PAGO_LINK en campana |
+| 22 Firma y sello | Logo/firma PNG en Configuración, PDF con sello PAGADA/PENDIENTE y QR a `/verificar/[folio]-[fiscal]` |
+| 23 Resumen IA local | Reglas sin API externa, card en Dashboard, PDF descargable |
+| 24 Permisos y equipo | Rol Cobranza (pagos/recordatorios, sin borrados ni config), página Equipo, desactivar mata sesión |
+| 25 PWA + rendimiento | manifest + service worker + Instalar app, índices DB, ZIP con db+PDFs+Excel, limpieza |
+
+Resultado actual: **142 de 142 tests en verde** (`dotnet test FiscaBT.sln`).
+
+Variables nuevas en Azure App Settings (solo nombres, sin valores): `CUENTA_CLABE`, `CUENTA_NUMERO`, `BANCO_NOMBRE` (datos de transferencia del link de cobro).
+
+## Arquitectura final
+
+- API ASP.NET Core (.NET 8) + EF Core + SQLite (un archivo .db por slot). Sin SQL Server en Azure.
+- Auth: JWT en cookie HttpOnly + roles Admin / Cobranza / Operador / Solo Ver. Filtro global SoloVerFiltro (403) + rate limit 100/min/IP (429) + headers de seguridad.
+- Frontend: HTML/CSS/JS sin frameworks en `wwwroot/`, PWA básica (manifest + service worker solo lectura offline).
+- Portales públicos sin login: `/c/[token]` (cliente), `/pagar/[token]` (7 días), `/verificar/[folio]-[fiscal]`.
+- Trabajos nocturnos: respaldo 2 AM (retención 7) y recordatorios 8 AM (sin duplicar).
+- Desplegar: push a `main` -> GitHub Actions (Staging y Prod). Antes de deploy a Prod: descargar respaldo manual (paso obligatorio, el workflow no tiene credenciales).
+
 ## Operación
 
 - **Desplegar:** push a `main` -> GitHub Actions despliega Staging y Prod solos.

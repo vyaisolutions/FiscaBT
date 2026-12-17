@@ -912,6 +912,13 @@ $("cfgEnviarBtn").addEventListener("click", async () => {
     $("cfgMsg").textContent = "Recordatorios enviados: " + r.enviados;
   } catch (e) { $("cfgMsg").textContent = ""; showMsg(e.message); }
 });
+$("todoZipBtn").addEventListener("click", async () => {
+  try {
+    $("respaldosMsg").textContent = "Generando ZIP...";
+    await descargarArchivo("/api/Admin/respaldos/todo-zip", "fiscabt-todo.zip");
+    $("respaldosMsg").textContent = "ZIP descargado";
+  } catch (e) { $("respaldosMsg").textContent = ""; showMsg(e.message); }
+});
 $("crearRespaldoBtn").addEventListener("click", async () => {
   try {
     $("respaldosMsg").textContent = "Creando respaldo...";
@@ -1011,6 +1018,15 @@ $("linkCobroBtn").addEventListener("click", async () => {
 window.borrarFactura = async id => { if (!confirm("¿Borrar esta factura?")) return; try { await api("/api/Facturas/" + id, { method: "DELETE" }); await Promise.all([loadFacturas(), loadReportes()]); } catch (e) { showMsg(e.message); } };
 
 initApp().catch(e => { $("loginError").textContent = e.message; });
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
+let instalacionPendiente = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalacionPendiente = e; $("instalarAppBtn").hidden = false; });
+$("instalarAppBtn").addEventListener("click", async () => {
+  if (!instalacionPendiente) return;
+  instalacionPendiente.prompt();
+  instalacionPendiente = null;
+  $("instalarAppBtn").hidden = true;
+});
 window.verFactura = async id => {
   try {
     const f = await api("/api/Facturas/" + id);

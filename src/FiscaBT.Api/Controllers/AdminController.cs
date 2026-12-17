@@ -601,5 +601,62 @@ public class AdminController : ControllerBase
         AuditarRespaldo("SUBIR_" + accion, "/uploads/" + nombre);
         await _db.SaveChangesAsync();
         return Ok(new { ruta = "/uploads/" + nombre });
+    }
+
+    [HttpGet("respaldos/todo-zip")]
+    public async Task<IActionResult> TodoZip(int? anio, int? mes)
+    {
+        var hoy = DateTime.Today;
+        int a = anio ?? hoy.Year, m = mes ?? hoy.Month;
+        if (m < 1 || m > 12) return BadRequest("Mes invalido");
+        var cs = _db.Database.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs) ||
+            !cs.TrimStart().StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("El respaldo solo esta disponible con SQLite");
+        var respaldo = await FiscaBT.Api.Servicios.RespaldoService.CrearRespaldoAsync(cs, CarpetaRespaldos());
+        var facturas = await _db.Facturas.Include(f => f.Cliente)
+            .Where(f => f.Fecha.Year == a && f.Fecha.Month == m)
+            .OrderBy(f => f.Fecha).ToListAsync();
+        var gastos = await _db.Gastos.Include(g => g.Proveedor)
+            .Where(g => g.Fecha.Year == a && g.Fecha.Month == m)
+            .OrderBy(g => g.Fecha).ToListAsync();
+        var facturado = facturas.Sum(f => f.Total);
+        var totalGastos = gastos.Sum(g => g.Monto);
+        var resumen = new List<string[]>
+        {
+            new[] { "Periodo", $"{a}-{m:D2}" },
+            new[] { "Facturado", facturado.ToString("F2") },
+            new[] { "Gastos", totalGastos.ToString("F2") },
+            new[] { "Utilidad", (facturado - totalGastos).ToString("F2") }
+        };
+        var filasFac = facturas.Select(f => new[] { f.Folio, f.Fecha.ToString("yyyy-MM-dd"), f.Cliente?.Nombre ?? "", f.Subtotal.ToString("F2"), f.Iva.ToString("F2"), f.Total.ToString("F2"), f.EstadoCobro ?? "" }).ToList();
+        var filasGas = gastos.Select(g => new[] { g.Fecha.ToString("yyyy-MM-dd"), g.Proveedor?.Nombre ?? "", g.Concepto, g.Monto.ToString("F2"), g.Categoria ?? "", g.Estado ?? "" }).ToList();
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+        {
+            var eDb = zip.CreateEntry($"respaldo-{a}-{m:D2}.db");
+            using (var es = eDb.Open())
+            using (var fs = System.IO.File.OpenRead(respaldo))
+                await fs.CopyToAsync(es);
+            foreach (var f in facturas)
+            {
+                var fila = new FiscaBT.Api.Controllers.ExportacionesController.FilaExport(
+                    f.Folio, f.Fecha, f.Cliente?.Nombre ?? "", f.Cliente?.Rfc ?? "",
+                    f.Subtotal, f.Iva, f.Total, null, null, null, null, "",
+                    f.Cliente?.Email ?? "", f.Cliente?.Telefono ?? "",
+                    f.FolioFiscal ?? "", f.EstadoCobro ?? "");
+                var ePdf = zip.CreateEntry($"pdfs/factura-{f.Folio}.pdf");
+                using var ps = ePdf.Open();
+                var pdf = FiscaBT.Api.Controllers.ExportacionesController.GenerarPdf(fila);
+                await ps.WriteAsync(pdf, 0, pdf.Length);
+            }
+            var eXls = zip.CreateEntry($"contabilidad-{a}-{m:D2}.xlsx");
+            using var xs = eXls.Open();
+            var xls = FiscaBT.Api.Controllers.ContabilidadController.GenerarXlsx(resumen, filasFac, filasGas);
+            await xs.WriteAsync(xls, 0, xls.Length);
+        }
+        AuditarRespaldo("EXPORTAR_TODO_ZIP", $"{a}-{m:D2} {facturas.Count} pdfs");
+        await _db.SaveChangesAsync();
+        return File(ms.ToArray(), "application/zip", $"fiscabt-todo-{a}-{m:D2}.zip");
     }
 }

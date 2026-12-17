@@ -56,6 +56,16 @@ Build 0 errores 0 warnings, tests 91/91 dos veces. Staging: health 200, limpiar/
 
 Build 0 errores 0 warnings, tests 110/110 dos veces. Staging: health 200, estado/conta/config 401 sin login, portal con token malo 404, /c/* sirve shell con mensaje genérico. Actions Staging+Prod en verde. Bug encontrado y corregido: rate limit estaba después de auth y nunca disparaba 429 (se movió antes de autenticación, commit fix). Menú móvil, FAB, cierre de mes, portal y duplicados verificados en código + tests.
 
+## Probar Fases 21-25 en Staging (sin tocar Prod)
+
+1. Fase 21: en detalle de factura pica "Generar link de cobro", abre el link en incógnito: ve folio, saldo y datos de transferencia. Registra un pago parcial y luego el resto. Intenta pagar de más: error.
+2. Fase 22: como Admin sube logo y firma PNG en Configuración. Descarga el PDF de una factura: trae sello PAGADA/PENDIENTE y QR a /verificar. Abre el link /verificar en incógnito: solo nombre, RFC corto, monto, estado.
+3. Fase 23: abre Resumen IA, genera el mes actual, verifica 3 recomendaciones y descarga el PDF. Revisa el card en Dashboard.
+4. Fase 24: crea un usuario Cobranza en Equipo (password generado), verifica que no ve Configuración/Respaldos (403) y sí puede registrar abonos. Desactívalo y confirma que su sesión muere.
+5. Fase 25: abre /manifest.json (200) y /sw.js (200). En Respaldos pica "Exportar todo en ZIP" y verifica que trae .db, pdfs/ y xlsx.
+
+En Prod NO probar nada de esto todavía. Prod sigue limpio hasta que se autorice.
+
 ## Probar Fases 16-20 en Staging (sin tocar Prod)
 
 1. Fase 16: abre Staging en celular (o DevTools 375px): menú inferior con 5 iconos, botón Más despliega el resto, botón flotante "+" abre Facturas, lista de facturas en tarjetas sin scroll lateral.

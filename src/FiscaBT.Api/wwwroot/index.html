@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FiscaBT</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0F2040">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -46,6 +48,7 @@
       <button id="actualizarDatosBtn" type="button">Actualizar datos</button>
       <select id="empresaSelect"></select>
       <button id="apiKeysBtn" type="button" hidden>API Keys</button>
+      <button id="instalarAppBtn" type="button" hidden>Instalar app</button>
       <button id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
@@ -174,6 +177,7 @@
     <h2>Respaldos</h2>
     <div class="row wrap">
       <button id="crearRespaldoBtn" type="button">Crear respaldo ahora</button>
+      <button id="todoZipBtn" type="button">Exportar todo en ZIP</button>
       <span id="respaldosMsg"></span>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Archivo</th><th>Peso</th><th>Acciones</th></tr></thead><tbody id="respaldosBody"></tbody></table></div>
@@ -450,6 +454,6 @@
   </nav>
   <button id="fabNueva" type="button" title="Nueva factura">+</button>
 </div>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

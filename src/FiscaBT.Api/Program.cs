@@ -174,7 +174,11 @@ try
             "CREATE TABLE IF NOT EXISTS MesesCerrados (Id INTEGER PRIMARY KEY AUTOINCREMENT, Anio INTEGER NOT NULL, Mes INTEGER NOT NULL, CerradoPor TEXT NOT NULL, Fecha TEXT NOT NULL)",
             "ALTER TABLE Clientes ADD COLUMN PortalToken TEXT NULL",
             "CREATE TABLE IF NOT EXISTS LinksCobro (Id INTEGER PRIMARY KEY AUTOINCREMENT, FacturaId INTEGER NOT NULL, Token TEXT NOT NULL, Expira TEXT NOT NULL, CreadoEn TEXT NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS ResumenesIA (Id INTEGER PRIMARY KEY AUTOINCREMENT, Anio INTEGER NOT NULL, Mes INTEGER NOT NULL, Texto TEXT NOT NULL, CreadoEn TEXT NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS ResumenesIA (Id INTEGER PRIMARY KEY AUTOINCREMENT, Anio INTEGER NOT NULL, Mes INTEGER NOT NULL, Texto TEXT NOT NULL, CreadoEn TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS IX_Facturas_Fecha ON Facturas(Fecha)",
+            "CREATE INDEX IF NOT EXISTS IX_Facturas_ClienteId ON Facturas(ClienteId)",
+            "CREATE INDEX IF NOT EXISTS IX_Abonos_FacturaId ON Abonos(FacturaId)",
+            "CREATE INDEX IF NOT EXISTS IX_Gastos_Fecha ON Gastos(Fecha)"
         })
         {
             try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }

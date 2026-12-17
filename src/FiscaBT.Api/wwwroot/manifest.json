@@ -1,0 +1,11 @@
+{
+  "name": "FiscaBT",
+  "short_name": "FiscaBT",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#0F2040",
+  "icons": [
+    { "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
