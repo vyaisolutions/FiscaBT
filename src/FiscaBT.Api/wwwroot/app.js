@@ -929,6 +929,15 @@ $("facturaForm").addEventListener("submit", async e => {
   finally { restaurar(); }
 });
 
+$("linkCobroBtn").addEventListener("click", async () => {
+  try {
+    const id = $("linkCobroBtn").dataset.facturaId;
+    const r = await api("/api/Facturas/" + id + "/link-cobro", { method: "POST" });
+    const url = location.origin + r.url;
+    if (navigator.clipboard) await navigator.clipboard.writeText(url);
+    $("linkCobroMsg").textContent = "Link: " + url + " (expira " + String(r.expira).slice(0, 10) + ")";
+  } catch (e) { showMsg(e.message); }
+});
 window.borrarFactura = async id => { if (!confirm("¿Borrar esta factura?")) return; try { await api("/api/Facturas/" + id, { method: "DELETE" }); await Promise.all([loadFacturas(), loadReportes()]); } catch (e) { showMsg(e.message); } };
 
 initApp().catch(e => { $("loginError").textContent = e.message; });
@@ -939,6 +948,9 @@ window.verFactura = async id => {
     $("facturaDetalle").textContent = JSON.stringify(f, null, 2);
     $("descargarPdfBtn").hidden = false;
     $("descargarPdfBtn").dataset.facturaId = id;
+    $("linkCobroBtn").hidden = isSoloVer();
+    $("linkCobroBtn").dataset.facturaId = id;
+    $("linkCobroMsg").textContent = "";
     $("marcarPagadaBtn").hidden = isOperador();
     $("marcarPagadaBtn").dataset.facturaId = id;
     $("qrDetalle").hidden = false;

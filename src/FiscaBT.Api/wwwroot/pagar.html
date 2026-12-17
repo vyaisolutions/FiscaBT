@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagar - FiscaBT</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #F4F6FA; color: #0F2040; margin: 0; padding: 16px; }
+.card { background: #fff; border-radius: 12px; padding: 18px; max-width: 560px; margin: 0 auto; box-shadow: 0 4px 16px rgba(15,32,64,.08); }
+.saldo { font-size: 28px; font-weight: 800; }
+.datos { background: #F4F6FA; border-radius: 10px; padding: 12px; margin: 12px 0; }
+input, select { min-height: 44px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; box-sizing: border-box; margin: 6px 0; }
+button { min-height: 48px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 8px; }
+.primary { background: #0F2040; color: #fff; border: none; }
+.sec { background: #fff; color: #0F2040; border: 1px solid #0F2040; }
+#msg { font-weight: 700; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="card" id="pagarCard"><h2>Cargando...</h2></div>
+<script>
+(function () {
+  var partes = location.pathname.split("/").filter(Boolean);
+  var token = partes.length >= 2 ? partes[partes.length - 1] : "";
+  var card = document.getElementById("pagarCard");
+  var datos = null;
+  function ver() {
+    fetch("/api/Pagar/" + encodeURIComponent(token)).then(function (r) {
+      if (!r.ok) throw new Error("404");
+      return r.json();
+    }).then(function (d) {
+      datos = d;
+      card.innerHTML = "<h2>Factura " + d.folio + "</h2><div>Cliente: " + d.cliente + "</div>" +
+        "<div>Total: $" + Number(d.total).toFixed(2) + "</div><div>Abonado: $" + Number(d.abonado).toFixed(2) + "</div>" +
+        "<div>Saldo pendiente</div><div class='saldo'>$" + Number(d.saldo).toFixed(2) + "</div>" +
+        "<div>Estado: " + d.estadoCobro + "</div>" +
+        "<div class='datos'><b>Datos para transferencia</b><br>Banco: " + (d.banco || "-") + "<br>CLABE: " + (d.clabe || "-") + "<br>Cuenta: " + (d.cuenta || "-") + "</div>" +
+        "<button class='sec' id='copiarBtn' type='button'>Copiar datos para transferencia</button>" +
+        "<input id='montoInput' type='number' step='0.01' min='0.01' placeholder='Monto (vacio = saldo total)'>" +
+        "<select id='metodoInput'><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>" +
+        "<button class='primary' id='pagarBtn' type='button'>Marcar como pagado</button><div id='msg'></div>";
+      document.getElementById("copiarBtn").onclick = function () {
+        var txt = "Banco: " + (d.banco || "") + " CLABE: " + (d.clabe || "") + " Cuenta: " + (d.cuenta || "") + " Monto: $" + Number(d.saldo).toFixed(2) + " Factura " + d.folio;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        document.getElementById("msg").textContent = "Datos copiados";
+      };
+      document.getElementById("pagarBtn").onclick = function () {
+        var m = document.getElementById("montoInput").value;
+        var body = { metodo: document.getElementById("metodoInput").value };
+        if (m) body.monto = Number(m);
+        document.getElementById("msg").textContent = "Procesando...";
+        fetch("/api/Pagar/" + encodeURIComponent(token) + "/marcar-pagado", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+        }).then(function (r) {
+          if (!r.ok) throw new Error("No se pudo registrar (revisa el monto)");
+          return r.json();
+        }).then(function (res) {
+          document.getElementById("msg").textContent = "Pago registrado por $" + Number(res.monto).toFixed(2) + ". Saldo restante: $" + Number(res.saldoRestante).toFixed(2);
+          ver();
+        }).catch(function (e) { document.getElementById("msg").textContent = e.message; });
+      };
+    }).catch(function () {
+      card.innerHTML = "<h2>No encontrado</h2><p>El enlace no es valido o ya expiro.</p>";
+    });
+  }
+  ver();
+})();
+</script>
+</body>
+</html>

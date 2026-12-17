@@ -62,6 +62,15 @@ public class ConfigValor
     public string Valor { get; set; } = string.Empty;
 }
 
+public class LinkCobro
+{
+    public int Id { get; set; }
+    public int FacturaId { get; set; }
+    public string Token { get; set; } = string.Empty;
+    public DateTime Expira { get; set; }
+    public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
+}
+
 public class MesCerrado
 {
     public int Id { get; set; }

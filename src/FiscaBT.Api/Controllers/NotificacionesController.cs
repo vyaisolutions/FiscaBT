@@ -39,6 +39,12 @@ public class NotificacionesController : ControllerBase
         foreach (var x in scoreAlto)
             alertas.Add(new { tipo = "SCORE_ALTO", mensaje = $"Factura {x.Folio} con score antifraude {x.Score} (mayor a 70)", fecha = x.Fecha });
 
+        var pagosLink = await _db.Auditoria
+            .Where(a => a.Accion == "PAGO_LINK" && a.Cuando >= ahora.AddDays(-7))
+            .OrderByDescending(a => a.Cuando).Take(10).ToListAsync();
+        foreach (var x in pagosLink)
+            alertas.Add(new { tipo = "PAGO_LINK", mensaje = $"Pago marcado desde link: {x.Detalle}", fecha = x.Cuando });
+
         return Ok(new { total = alertas.Count, alertas });
     }
 }
