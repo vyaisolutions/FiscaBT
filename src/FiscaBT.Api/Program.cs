@@ -204,6 +204,11 @@ try
         });
         await db.SaveChangesAsync();
     }
+    if (!await db.Empresas.AnyAsync())
+    {
+        db.Empresas.Add(new Empresa { Nombre = "FiscaBT" });
+        await db.SaveChangesAsync();
+    }
 }
 catch (Exception ex)
 {

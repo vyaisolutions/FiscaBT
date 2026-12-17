@@ -15,9 +15,13 @@ public class FacturasController : ControllerBase
     public FacturasController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento, int? clienteId, decimal? montoMin, string? estadoCobro, string? mes)
+    public async Task<ActionResult<FiscaBT.Api.Models.Pagina<Factura>>> Get(string? buscar, DateTime? desde, DateTime? hasta, string? decision, string? vencimiento, int? clienteId, decimal? montoMin, string? estadoCobro, string? mes, int? empresaId = null, int page = 1, int pageSize = 20)
     {
+        if (page < 1) page = 1;
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var q = _db.Facturas.Include(f => f.Cliente).AsQueryable();
+        if (empresaId.HasValue)
+            q = q.Where(f => f.EmpresaId == empresaId.Value);
         if (clienteId.HasValue)
             q = q.Where(f => f.ClienteId == clienteId.Value);
         if (montoMin.HasValue)
@@ -74,7 +78,10 @@ public class FacturasController : ControllerBase
                 _ => q
             };
         }
-        return await q.OrderByDescending(f => f.Fecha).ToListAsync();
+        var totalFacturas = await q.CountAsync();
+        var totalMonto = (await q.Select(f => f.Total).ToListAsync()).Sum();
+        var itemsFac = await q.OrderByDescending(f => f.Fecha).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return Ok(new FiscaBT.Api.Models.Pagina<Factura>(totalFacturas, page, pageSize, itemsFac, totalMonto));
     }
 
     [HttpGet("por-cliente/{clienteId}")]

@@ -15,15 +15,21 @@ public class ClientesController : ControllerBase
     public ClientesController(FiscaDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<ActionResult<List<Cliente>>> Get(string? buscar)
+    public async Task<ActionResult<FiscaBT.Api.Models.Pagina<Cliente>>> Get(string? buscar, int? empresaId = null, int page = 1, int pageSize = 20)
     {
+        if (page < 1) page = 1;
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var q = _db.Clientes.AsQueryable();
+        if (empresaId.HasValue)
+            q = q.Where(c => c.EmpresaId == empresaId.Value);
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var term = buscar.Trim();
             q = q.Where(c => c.Nombre.Contains(term) || c.Rfc.Contains(term) || c.Email.Contains(term));
         }
-        return await q.ToListAsync();
+        var total = await q.CountAsync();
+        var items = await q.OrderBy(c => c.Nombre).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return Ok(new FiscaBT.Api.Models.Pagina<Cliente>(total, page, pageSize, items));
     }
 
     [HttpGet("{id}/historial")]
@@ -128,6 +134,7 @@ public class ClientesController : ControllerBase
 
     private string? ValidarCliente(Cliente c)
     {
+        if (string.IsNullOrWhiteSpace(c.Nombre)) return "El cliente debe tener nombre";
         var rfc = (c.Rfc ?? "").Trim();
         if (rfc.Length != 12 && rfc.Length != 13) return "El RFC debe tener 12 o 13 caracteres";
         try { _ = new System.Net.Mail.MailAddress(c.Email ?? ""); }

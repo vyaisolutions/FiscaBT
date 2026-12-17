@@ -28,10 +28,11 @@ public class ProveedoresGastosController : ControllerBase
     }
 
     [HttpGet("/api/Gastos")]
-    public async Task<ActionResult> Gastos(string? estado)
+    public async Task<ActionResult> Gastos(string? estado, int? empresaId = null)
     {
         var q = _db.Gastos.Include(g => g.Proveedor).AsQueryable();
         if (!string.IsNullOrWhiteSpace(estado)) q = q.Where(g => g.Estado == estado);
+        if (empresaId.HasValue) q = q.Where(g => g.EmpresaId == empresaId.Value);
         return Ok(await q.OrderByDescending(g => g.Fecha).ToListAsync());
     }
 

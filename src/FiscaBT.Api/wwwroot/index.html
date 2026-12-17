@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -214,6 +214,9 @@
       <button id="clienteBuscarBtn" type="button">Buscar</button>
       <button id="imprimirClientesBtn" type="button">Imprimir lista</button>
       <button id="clienteLimpiarBtn" type="button">Limpiar</button>
+      <button id="clientesPrev" type="button">◀</button>
+      <span id="clientesPagina" class="muted"></span>
+      <button id="clientesNext" type="button">▶</button>
       <button id="exportarClientesBtn" type="button">Exportar Clientes a Excel</button>
       <input id="importarClientesArchivo" type="file" accept=".xlsx">
       <button id="importarClientesBtn" type="button">Importar Clientes desde Excel</button>
@@ -251,6 +254,8 @@
       <select id="facturaVencimientoFiltro"><option value="">Todo vencimiento</option><option value="VENCIDAS">Vencidas</option><option value="POR_VENCER">Por vencer</option><option value="VIGENTES">Vigentes</option></select>
       <button id="facturaFiltrarBtn" type="button">Filtrar</button>
       <button id="facturaLimpiarBtn" type="button">Limpiar</button>
+      <button id="facturasPrev" type="button">◀</button>
+      <button id="facturasNext" type="button">▶</button>
       <button id="exportarExcelBtn" type="button" class="primary">Exportar a Excel</button>
       <button id="imprimirFacturasBtn" type="button">Imprimir lista</button>
     </div>
@@ -358,6 +363,6 @@
     <button class="menu-btn" id="menuProbarBtn">âœ…<span>Probar todo</span></button>
   </nav>
 </div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

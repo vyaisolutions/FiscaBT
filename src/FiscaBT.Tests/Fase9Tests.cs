@@ -37,10 +37,10 @@ public class Fase9Tests : IDisposable
         _conn.Dispose();
     }
 
-    private static List<Factura> Valor(ActionResult<List<Factura>> r)
+    private static List<Factura> Valor(ActionResult<Pagina<Factura>> r)
     {
-        if (r.Value != null) return Assert.IsType<List<Factura>>(r.Value);
-        return Assert.IsType<List<Factura>>(Assert.IsType<OkObjectResult>(r.Result).Value);
+        if (r.Value != null) return r.Value.Items;
+        return Assert.IsType<Pagina<Factura>>(Assert.IsType<OkObjectResult>(r.Result).Value).Items;
     }
 
     [Fact]
