@@ -17,7 +17,7 @@ public class ExportacionesController : ControllerBase
     private readonly FiscaDbContext _db;
     public ExportacionesController(FiscaDbContext db) => _db = db;
 
-    private record FilaExport(string Folio, DateTime Fecha, string Cliente, string Rfc, decimal Subtotal, decimal Iva, decimal Total, decimal? Mdr, decimal? IvaComision, decimal? Neto, int? Score, string Decision, string Email = "", string Telefono = "");
+    public record FilaExport(string Folio, DateTime Fecha, string Cliente, string Rfc, decimal Subtotal, decimal Iva, decimal Total, decimal? Mdr, decimal? IvaComision, decimal? Neto, int? Score, string Decision, string Email = "", string Telefono = "", string FolioFiscal = "", string EstadoCobro = "");
 
     private async Task<List<FilaExport>> ObtenerFilas(string? buscar, DateTime? desde, DateTime? hasta, string? decision, int? soloFacturaId = null)
     {
@@ -47,7 +47,8 @@ public class ExportacionesController : ControllerBase
                 f.Folio, f.Fecha, f.Cliente?.Nombre ?? "", f.Cliente?.Rfc ?? "",
                 f.Subtotal, f.Iva, f.Total,
                 com?.MontoComision, com?.IvaComision, com?.NetoComercio,
-                af?.Score, af?.Decision ?? "", f.Cliente?.Email ?? "", f.Cliente?.Telefono ?? "");
+                af?.Score, af?.Decision ?? "", f.Cliente?.Email ?? "", f.Cliente?.Telefono ?? "",
+                f.FolioFiscal ?? "", f.EstadoCobro ?? "");
         }).ToList();
     }
 
@@ -285,7 +286,10 @@ public class ExportacionesController : ControllerBase
         if (fila == null) return NotFound();
         var emp = await _db.Empresas.FirstOrDefaultAsync();
         var empresaTxt = emp == null ? "FiscaBT" : $"{emp.Nombre} | RFC {emp.Rfc} | {emp.Direccion} | {emp.Telefono} | {emp.Email}" + (string.IsNullOrWhiteSpace(emp.Logo) ? "" : $" | Logo: {emp.Logo}");
-        var bytes = GenerarPdf(fila, empresaTxt);
+        var logo = await _db.ConfigValores.Where(c => c.Clave == "LogoPath").Select(c => c.Valor).FirstOrDefaultAsync() ?? "";
+        var firma = await _db.ConfigValores.Where(c => c.Clave == "FirmaPath").Select(c => c.Valor).FirstOrDefaultAsync() ?? "";
+        var selloTxt = $"Logo: {(string.IsNullOrWhiteSpace(logo) ? "no configurado" : logo)} | Firma: {(string.IsNullOrWhiteSpace(firma) ? "no configurada" : firma)}";
+        var bytes = GenerarPdf(fila, empresaTxt, selloTxt);
         return File(bytes, "application/pdf", $"factura-{fila.Folio}.pdf");
     }
 
@@ -343,21 +347,24 @@ public class ExportacionesController : ControllerBase
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
         .Replace("\"", "&quot;").Replace("'", "&apos;");
 
-    private static byte[] GenerarPdf(FilaExport f, string empresaTxt = "")
+    public static byte[] GenerarPdf(FilaExport f, string empresaTxt = "", string selloTxt = "")
     {
         var inv = CultureInfo.InvariantCulture;
         string M(decimal? v) => v?.ToString("0.00", inv) ?? "-";
+        var sello = f.EstadoCobro == "Pagada" ? "*** PAGADA ***" : "*** PENDIENTE ***";
+        var verifica = string.IsNullOrEmpty(f.FolioFiscal) ? "" : $"/verificar/{f.Folio}-{f.FolioFiscal}";
         var lineas = new[]
         {
             "[ FiscaBT ]",
             string.IsNullOrEmpty(empresaTxt) ? "FiscaBT - Factura" : empresaTxt,
+            sello,
             "FiscaBT - Factura",
             $"Folio: {f.Folio}",
             $"Cliente: {f.Cliente}",
             $"RFC: {f.Rfc}",
             $"Email: {(string.IsNullOrEmpty(f.Email) ? "-" : f.Email)}",
             $"Telefono: {(string.IsNullOrEmpty(f.Telefono) ? "-" : f.Telefono)}",
-            $"Fecha: {f.Fecha:yyyy-MM-dd}",
+            $"Fecha de emision: {f.Fecha:yyyy-MM-dd}",
             $"Subtotal: {M(f.Subtotal)}",
             $"IVA: {M(f.Iva)}",
             $"Total: {M(f.Total)}",
@@ -366,9 +373,12 @@ public class ExportacionesController : ControllerBase
             $"Neto Comercio: {M(f.Neto)}",
             $"Score Antifraude: {(f.Score?.ToString(inv) ?? "-")}",
             $"Decision: {(string.IsNullOrEmpty(f.Decision) ? "-" : f.Decision)}",
+            string.IsNullOrEmpty(selloTxt) ? "Logo/Firma: no configurados" : selloTxt,
+            string.IsNullOrEmpty(verifica) ? "Verificacion no disponible" : $"Verifica: {verifica}",
+            "Documento generado por FiscaBT",
             "Gracias por su preferencia"
         };
-        var qrTexto = $"Folio:{f.Folio}|RFC:{f.Rfc}|Monto:{f.Total}|Fecha:{f.Fecha:yyyy-MM-dd}";
+        var qrTexto = string.IsNullOrEmpty(verifica) ? $"Folio:{f.Folio}|RFC:{f.Rfc}|Monto:{f.Total}|Fecha:{f.Fecha:yyyy-MM-dd}" : verifica;
         var qr = new StringBuilder();
         try
         {

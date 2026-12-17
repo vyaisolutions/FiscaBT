@@ -773,6 +773,23 @@ async function loadConfig() {
   $("cfgSmtpUser").value = c.smtpUser || "";
   $("cfgWhatsapp").value = c.whatsappNumero || "";
   $("cfgPassInfo").textContent = "Password SMTP por variable: " + (c.passConfigurado ? "configurado" : "NO configurado");
+  if (c.logoUrl) { $("cfgLogoImg").src = c.logoUrl; $("cfgLogoImg").hidden = false; }
+  if (c.firmaUrl) { $("cfgFirmaImg").src = c.firmaUrl; $("cfgFirmaImg").hidden = false; }
+async function subirImagen(inputId, ruta) {
+  const archivo = $(inputId).files[0];
+  if (!archivo) { $("cfgImgMsg").textContent = "Elige un PNG primero"; return; }
+  const datos = new FormData();
+  datos.append("archivo", archivo);
+  try {
+    $("cfgImgMsg").textContent = "Subiendo...";
+    const res = await fetch("/api/Admin/configuracion/" + ruta, { method: "POST", body: datos, credentials: "same-origin" });
+    if (!res.ok) throw new Error((await res.text()) || ("Error " + res.status));
+    $("cfgImgMsg").textContent = "Subido";
+    await loadConfig();
+  } catch (e) { $("cfgImgMsg").textContent = ""; showMsg(e.message); }
+}
+$("cfgLogoBtn").addEventListener("click", () => subirImagen("cfgLogo", "logo"));
+$("cfgFirmaBtn").addEventListener("click", () => subirImagen("cfgFirma", "firma"));
 }
 $("cfgGuardarBtn").addEventListener("click", async () => {
   try {

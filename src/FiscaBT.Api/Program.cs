@@ -290,6 +290,8 @@ app.MapGet("/c/{token}", (string token, IWebHostEnvironment env) =>
     Results.File(Path.Combine(env.WebRootPath, "portal.html"), "text/html")).AllowAnonymous();
 app.MapGet("/pagar/{token}", (string token, IWebHostEnvironment env) =>
     Results.File(Path.Combine(env.WebRootPath, "pagar.html"), "text/html")).AllowAnonymous();
+app.MapGet("/verificar/{codigo}", (string codigo, IWebHostEnvironment env) =>
+    Results.File(Path.Combine(env.WebRootPath, "verificar.html"), "text/html")).AllowAnonymous();
 
 app.MapControllers();
 

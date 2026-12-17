@@ -448,13 +448,16 @@ public class AdminController : ControllerBase
         var puerto = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "SmtpPort") ?? "587";
         var usuario = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "SmtpUser") ?? "";
         var whatsapp = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "WhatsappNumero") ?? "";
+        var logoUrl = (await _db.ConfigValores.FirstOrDefaultAsync(c => c.Clave == "LogoPath"))?.Valor ?? "";
+        var firmaUrl = (await _db.ConfigValores.FirstOrDefaultAsync(c => c.Clave == "FirmaPath"))?.Valor ?? "";
         return Ok(new
         {
             smtpHost = host,
             smtpPort = puerto,
             smtpUser = usuario,
             passConfigurado = !string.IsNullOrWhiteSpace(cfg["SMTP_PASSWORD"]),
-            whatsappNumero = whatsapp
+            whatsappNumero = whatsapp,
+            logoUrl, firmaUrl
         });
     }
 
@@ -526,5 +529,36 @@ public class AdminController : ControllerBase
             pesoRespaldoBytes = pesoRespaldo, ultimoDeploy,
             tests = "Ver workflow Deploy en GitHub Actions"
         });
+    }
+
+    [HttpPost("configuracion/logo")]
+    public async Task<IActionResult> SubirLogo(IFormFile archivo)
+    {
+        return await GuardarImagenAsync(archivo, "logo-empresa.png", "LogoPath", "LOGO");
+    }
+
+    [HttpPost("configuracion/firma")]
+    public async Task<IActionResult> SubirFirma(IFormFile archivo)
+    {
+        return await GuardarImagenAsync(archivo, "firma-empresa.png", "FirmaPath", "FIRMA");
+    }
+
+    private async Task<IActionResult> GuardarImagenAsync(IFormFile? archivo, string nombre, string clave, string accion)
+    {
+        if (archivo == null || archivo.Length == 0) return BadRequest("Sube un archivo");
+        if (archivo.Length > 2 * 1024 * 1024) return BadRequest("Maximo 2MB");
+        var ext = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+        if (ext != ".png") return BadRequest("Solo PNG");
+        var dir = Path.Combine(_env?.WebRootPath ?? "wwwroot", "uploads");
+        Directory.CreateDirectory(dir);
+        var ruta = Path.Combine(dir, nombre);
+        using (var fs = System.IO.File.Create(ruta))
+            await archivo.CopyToAsync(fs);
+        var existente = await _db.ConfigValores.FirstOrDefaultAsync(c => c.Clave == clave);
+        if (existente == null) _db.ConfigValores.Add(new FiscaBT.Api.Models.ConfigValor { Clave = clave, Valor = "/uploads/" + nombre });
+        else existente.Valor = "/uploads/" + nombre;
+        AuditarRespaldo("SUBIR_" + accion, "/uploads/" + nombre);
+        await _db.SaveChangesAsync();
+        return Ok(new { ruta = "/uploads/" + nombre });
     }
 }

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar factura - FiscaBT</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #F4F6FA; color: #0F2040; margin: 0; padding: 16px; }
+.card { background: #fff; border-radius: 12px; padding: 18px; max-width: 560px; margin: 0 auto; box-shadow: 0 4px 16px rgba(15,32,64,.08); }
+.sello { font-size: 24px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="card" id="verCard"><h2>Verificando...</h2></div>
+<script>
+(function () {
+  var partes = location.pathname.split("/").filter(Boolean);
+  var codigo = partes.length >= 2 ? partes[partes.length - 1] : "";
+  var card = document.getElementById("verCard");
+  fetch("/api/Verificar/" + encodeURIComponent(codigo)).then(function (r) {
+    if (!r.ok) throw new Error("404");
+    return r.json();
+  }).then(function (d) {
+    card.innerHTML = "<h2>Factura " + d.folio + "</h2>" +
+      "<div>Cliente: " + d.cliente + "</div><div>RFC: " + d.rfcCorto + "</div>" +
+      "<div>Monto: $" + Number(d.monto).toFixed(2) + "</div>" +
+      "<div class='sello'>" + d.estado + "</div><div>Fecha: " + d.fecha + "</div>" +
+      "<p>Documento generado por FiscaBT</p>";
+  }).catch(function () {
+    card.innerHTML = "<h2>No encontrado</h2><p>El codigo no es valido.</p>";
+  });
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,29 @@ public class PortalController : ControllerBase
         return File(ExportacionesController.GenerarPdfSimple(lineas), "application/pdf", $"factura-{f.Folio}.pdf");
     }
 
+    [HttpGet("/api/Verificar/{codigo}")]
+    [AllowAnonymous]
+    public async Task<ActionResult> Verificar(string codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo) || codigo.Length < 38) return NotFound();
+        var fiscal = codigo.Substring(codigo.Length - 36);
+        var folio = codigo.Substring(0, codigo.Length - 37).TrimEnd('-');
+        if (string.IsNullOrWhiteSpace(folio)) return NotFound();
+        var f = await _db.Facturas.Include(f => f.Cliente)
+            .FirstOrDefaultAsync(x => x.Folio == folio && x.FolioFiscal == fiscal);
+        if (f == null || f.Cliente == null) return NotFound();
+        var rfc = f.Cliente.Rfc ?? "";
+        return Ok(new
+        {
+            folio = f.Folio,
+            cliente = f.Cliente.Nombre,
+            rfcCorto = rfc.Length >= 4 ? rfc.Substring(0, 4) + "***" : "***",
+            monto = f.Total,
+            estado = f.EstadoCobro,
+            fecha = f.Fecha.ToString("yyyy-MM-dd")
+        });
+    }
+
     [HttpPost("/api/Clientes/{id}/portal-link")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult> CrearLink(int id)
