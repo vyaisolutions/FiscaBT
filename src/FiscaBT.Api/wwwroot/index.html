@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -56,7 +56,15 @@
   </div>
 
   <div id="usuariosPanel" class="card" hidden>
-    <h2>Usuarios</h2>
+    <h2>Equipo</h2>
+    <div class="row wrap">
+      <input id="nuevoUsuarioNombre" placeholder="Nombre">
+      <input id="nuevoUsuarioEmail" placeholder="Correo">
+      <select id="nuevoUsuarioRol"><option value="">Rol</option><option>Cobranza</option><option>Solo Ver</option><option>Operador</option></select>
+      <input id="nuevoUsuarioPass" placeholder="Password (vacio = generado)" type="password">
+      <button id="crearUsuarioBtn" type="button">Crear usuario</button>
+      <span id="nuevoUsuarioMsg"></span>
+    </div>
     <div id="estadisticasSistema"></div>
     <div class="table-wrap"><table><thead><tr><th>Id</th><th>Usuario</th><th>Email</th><th>Rol</th><th>Activo</th><th>Acciones</th></tr></thead><tbody id="usuariosBody"></tbody></table></div>
   </div>
@@ -442,6 +450,6 @@
   </nav>
   <button id="fabNueva" type="button" title="Nueva factura">+</button>
 </div>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

@@ -73,8 +73,9 @@ public class AdminController : ControllerBase
     {
         var u = await _db.Usuarios.FindAsync(id);
         if (u == null) return NotFound();
-        if (u.Rol != "Operador") return BadRequest("Solo se puede desactivar un Operador");
+        if (u.Rol == "Admin") return BadRequest("No se puede desactivar un Admin");
         u.Activo = false;
+        u.SesionVersion++;
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
             Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
@@ -86,6 +87,46 @@ public class AdminController : ControllerBase
         await _db.SaveChangesAsync();
         return Ok(new { u.Id, u.Email, u.Rol, u.Activo });
     }
+    [HttpPost("usuarios")]
+    public async Task<IActionResult> CrearUsuario([FromBody] CrearUsuarioDto datos)
+    {
+        var rol = (datos.Rol ?? "").Trim();
+        if (rol != "Cobranza" && rol != "Solo Ver" && rol != "Operador")
+            return BadRequest("Rol invalido, usa Cobranza, Solo Ver u Operador");
+        if (string.IsNullOrWhiteSpace(datos.Email) || !datos.Email.Contains("@"))
+            return BadRequest("Email no valido");
+        if (await _db.Usuarios.AnyAsync(u => u.Email == datos.Email))
+            return BadRequest("Ya existe ese email");
+        var password = string.IsNullOrWhiteSpace(datos.Password) ? GenerarPassword() : datos.Password;
+        var errores = FiscaBT.Api.Servicios.PasswordPolicy.Validar(password);
+        if (errores.Count > 0)
+            return BadRequest(string.Join(" ", errores));
+        var u = new FiscaBT.Api.Models.Usuario
+        {
+            Nombre = string.IsNullOrWhiteSpace(datos.Nombre) ? datos.Email : datos.Nombre,
+            Email = datos.Email.Trim(),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Rol = rol
+        };
+        _db.Usuarios.Add(u);
+        AuditarRespaldo("CREAR_USUARIO", u.Email + " rol " + rol);
+        await _db.SaveChangesAsync();
+        return Ok(new { u.Id, u.Email, u.Rol, passwordGenerado = string.IsNullOrWhiteSpace(datos.Password) ? password : null });
+    }
+
+    private static string GenerarPassword()
+    {
+        const string letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var bytes = new byte[16];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
+        var sb = new System.Text.StringBuilder(18);
+        sb.Append('A');
+        foreach (var b in bytes) sb.Append(letras[b % letras.Length]);
+        sb.Append('1');
+        return sb.ToString();
+    }
+
+    public record CrearUsuarioDto(string? Nombre, string? Email, string? Rol, string? Password);
 
     [HttpGet("estadisticas")]
     public async Task<IActionResult> Estadisticas()

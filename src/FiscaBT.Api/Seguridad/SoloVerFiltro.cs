@@ -13,11 +13,42 @@ public class SoloVerFiltro : IAsyncActionFilter
         var esAuthPropia = ruta.StartsWith("/api/Auth/login", StringComparison.OrdinalIgnoreCase)
             || ruta.StartsWith("/api/Auth/logout", StringComparison.OrdinalIgnoreCase)
             || ruta.StartsWith("/api/Auth/change-password", StringComparison.OrdinalIgnoreCase);
-        if (!soloLectura && !esAuthPropia && context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Solo Ver")
+        var rol = context.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+
+        if (rol == "Solo Ver" && !soloLectura && !esAuthPropia)
         {
             context.Result = new ObjectResult("Solo lectura") { StatusCode = 403 };
             return;
         }
+
+        if (rol == "Cobranza" && !esAuthPropia)
+        {
+            if (soloLectura)
+            {
+                var verBloqueado = ruta.StartsWith("/api/Admin/configuracion", StringComparison.OrdinalIgnoreCase)
+                    || ruta.StartsWith("/api/Admin/respaldos", StringComparison.OrdinalIgnoreCase)
+                    || ruta.StartsWith("/api/Admin/estado", StringComparison.OrdinalIgnoreCase);
+                if (verBloqueado)
+                {
+                    context.Result = new ObjectResult("Rol Cobranza sin permiso") { StatusCode = 403 };
+                    return;
+                }
+            }
+            else
+            {
+                var pagoOk = ruta.StartsWith("/api/Facturas/", StringComparison.OrdinalIgnoreCase)
+                    && (ruta.EndsWith("/abonos", StringComparison.OrdinalIgnoreCase)
+                        || ruta.EndsWith("/marcar-pagada", StringComparison.OrdinalIgnoreCase)
+                        || ruta.EndsWith("/link-cobro", StringComparison.OrdinalIgnoreCase));
+                var recordatorioOk = ruta.Equals("/api/Admin/enviar-recordatorios", StringComparison.OrdinalIgnoreCase);
+                if (!pagoOk && !recordatorioOk)
+                {
+                    context.Result = new ObjectResult("Rol Cobranza sin permiso") { StatusCode = 403 };
+                    return;
+                }
+            }
+        }
+
         await next();
     }
 }

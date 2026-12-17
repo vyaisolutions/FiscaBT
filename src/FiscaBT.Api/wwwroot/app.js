@@ -614,15 +614,24 @@ $("importarClientesBtn").addEventListener("click", async () => {
 
 async function loadUsuarios() {
   const users = await api("/api/Admin/usuarios");
-  $("usuariosBody").innerHTML = users.map(u => `<tr><td>${u.id}</td><td>${u.nombre}</td><td>${u.email}</td><td>${u.rol}</td><td>${u.activo ? "Sí" : "No"}</td><td>${u.rol === "Operador" && u.activo ? `<button type="button" class="danger" onclick="desactivarOperador(${u.id})">Desactivar usuario Operador</button>` : ""}</td></tr>`).join("");
+  $("usuariosBody").innerHTML = users.map(u => `<tr><td>${u.id}</td><td>${u.nombre}</td><td>${u.email}</td><td>${u.rol}</td><td>${u.activo ? "Sí" : "No"}</td><td>${u.rol !== "Admin" && u.activo ? `<button type="button" class="danger" onclick="desactivarOperador(${u.id})">Desactivar</button>` : ""}</td></tr>`).join("");
   const est = await api("/api/Admin/estadisticas");
   $("estadisticasSistema").innerHTML = `Estadísticas: ${est.totalClientes} clientes, ${est.totalFacturas} facturas, ${est.totalUsuarios} usuarios, ${Number(est.espacioUsadoBytes || 0).toLocaleString("es-MX")} bytes`;
 }
 
 window.desactivarOperador = async id => {
+  if (!confirm("Desactivar usuario? Su sesion expira de inmediato.")) return;
   try { await api("/api/Admin/usuarios/" + id + "/desactivar", { method: "POST", body: "{}" }); await loadUsuarios(); }
   catch (e) { showMsg(e.message); }
 };
+$("crearUsuarioBtn").addEventListener("click", async () => {
+  try {
+    $("nuevoUsuarioMsg").textContent = "Creando...";
+    const r = await api("/api/Admin/usuarios", { method: "POST", body: JSON.stringify({ nombre: $("nuevoUsuarioNombre").value.trim(), email: $("nuevoUsuarioEmail").value.trim(), rol: $("nuevoUsuarioRol").value, password: $("nuevoUsuarioPass").value }) });
+    $("nuevoUsuarioMsg").textContent = r.passwordGenerado ? "Creado. Password: " + r.passwordGenerado : "Creado";
+    await loadUsuarios();
+  } catch (e) { $("nuevoUsuarioMsg").textContent = ""; showMsg(e.message); }
+});
 
 $("usuariosBtn").addEventListener("click", async () => {
   const panel = $("usuariosPanel");
