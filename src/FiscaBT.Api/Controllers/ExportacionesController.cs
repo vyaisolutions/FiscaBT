@@ -236,7 +236,7 @@ public class ExportacionesController : ControllerBase
         return File(GenerarPdfSimple(lines), "application/pdf", $"reporte-{year}-{month:00}.pdf");
     }
 
-    private static byte[] GenerarPdfSimple(string[] lineas)
+    public static byte[] GenerarPdfSimple(string[] lineas)
     {
         var content = new StringBuilder();
         content.Append("BT /F1 16 Tf 56 780 Td ");

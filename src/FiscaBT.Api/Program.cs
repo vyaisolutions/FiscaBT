@@ -171,7 +171,8 @@ try
             "CREATE TABLE IF NOT EXISTS Webhooks (Id INTEGER PRIMARY KEY AUTOINCREMENT, Url TEXT NOT NULL, Evento TEXT NOT NULL, Activo INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS RecordatoriosEnviados (Id INTEGER PRIMARY KEY AUTOINCREMENT, FacturaId INTEGER NOT NULL, Canal TEXT NOT NULL, Fecha TEXT NOT NULL, CreadaEn TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS ConfigValores (Id INTEGER PRIMARY KEY AUTOINCREMENT, Clave TEXT NOT NULL, Valor TEXT NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS MesesCerrados (Id INTEGER PRIMARY KEY AUTOINCREMENT, Anio INTEGER NOT NULL, Mes INTEGER NOT NULL, CerradoPor TEXT NOT NULL, Fecha TEXT NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS MesesCerrados (Id INTEGER PRIMARY KEY AUTOINCREMENT, Anio INTEGER NOT NULL, Mes INTEGER NOT NULL, CerradoPor TEXT NOT NULL, Fecha TEXT NOT NULL)",
+            "ALTER TABLE Clientes ADD COLUMN PortalToken TEXT NULL"
         })
         {
             try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }
@@ -263,6 +264,8 @@ app.Use(async (context, next) =>
 
 var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0";
 app.MapGet("/health", () => Results.Json(new { status = "ok", version })).AllowAnonymous();
+app.MapGet("/c/{token}", (string token, IWebHostEnvironment env) =>
+    Results.File(Path.Combine(env.WebRootPath, "portal.html"), "text/html")).AllowAnonymous();
 
 app.MapControllers();
 

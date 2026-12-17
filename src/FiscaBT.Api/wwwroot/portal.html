@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta - FiscaBT</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #F4F6FA; color: #0F2040; margin: 0; padding: 16px; }
+.card { background: #fff; border-radius: 12px; padding: 18px; max-width: 640px; margin: 0 auto; box-shadow: 0 4px 16px rgba(15,32,64,.08); }
+.saldo { font-size: 28px; font-weight: 800; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th { background: #0F2040; color: #fff; padding: 10px; text-align: left; }
+td { padding: 10px; border-bottom: 1px solid #e3e8f0; }
+.badge { border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 700; }
+.pagada { background: #EAF7F0; color: #14532D; }
+.pendiente { background: #FDECEC; color: #7A1620; }
+.parcial { background: #FFF4E0; color: #8A5A00; }
+button { min-height: 44px; border-radius: 10px; border: 1px solid #0F2040; background: #fff; color: #0F2040; font-weight: 700; cursor: pointer; }
+@media (max-width: 480px) { table thead { display: none; } table, tbody, tr, td { display: block; width: 100%; } tbody tr { border: 1px solid #e3e8f0; border-radius: 10px; margin-bottom: 10px; } }
+</style>
+</head>
+<body>
+<div class="card" id="portalCard"><h2>Cargando...</h2></div>
+<script>
+(function () {
+  var partes = location.pathname.split("/").filter(Boolean);
+  var token = partes.length >= 2 ? partes[partes.length - 1] : "";
+  var card = document.getElementById("portalCard");
+  fetch("/api/Portal/" + encodeURIComponent(token)).then(function (r) {
+    if (!r.ok) throw new Error("404");
+    return r.json();
+  }).then(function (d) {
+    var filas = (d.facturas || []).map(function (f) {
+      var clase = f.estadoCobro === "Pagada" ? "pagada" : (f.estadoCobro === "Parcial" ? "parcial" : "pendiente");
+      return "<tr><td>" + f.folio + "</td><td>" + String(f.fecha).slice(0, 10) + "</td><td>$" + Number(f.total).toFixed(2) +
+        '</td><td><span class="badge ' + clase + '">' + f.estadoCobro + '</span></td><td><button onclick="location.href=\'/api/Portal/' +
+        encodeURIComponent(token) + "/factura/" + f.id + '/pdf\'">PDF</button></td></tr>';
+    }).join("") || '<tr><td colspan="5">Sin facturas</td></tr>';
+    card.innerHTML = "<h2>" + d.nombre + "</h2><div>Saldo pendiente</div><div class='saldo'>$" + Number(d.saldoPendiente).toFixed(2) +
+      "</div><table><thead><tr><th>Folio</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody>" + filas + "</tbody></table>";
+  }).catch(function () {
+    card.innerHTML = "<h2>No encontrado</h2><p>El enlace no es valido.</p>";
+  });
+})();
+</script>
+</body>
+</html>

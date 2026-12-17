@@ -484,6 +484,7 @@ window.verCliente = async id => {
       return;
     }
     div.innerHTML += `<br><button type="button" onclick="verAdjuntosComentarios('Cliente',${id})">Archivos/Comentarios</button>`;
+    if (isAdmin()) div.innerHTML += ` <button type="button" onclick="copiarPortalLink(${id})">Copiar link del cliente</button> <button type="button" onclick="regenerarPortalLink(${id})">Regenerar link</button><div id="portalLinkMsg" class="muted"></div>`;
     const lista = h.facturas.map(f => `<tr><td>${f.folio}</td><td>${String(f.fecha).slice(0, 10)}</td><td>${money(f.total)}</td><td>${money(f.neto)}</td></tr>`).join("");
     div.innerHTML = `<b>${h.cliente.nombre}</b> (${h.cliente.rfc})<br>Email: ${h.cliente.email || "-"} · Teléfono: ${h.cliente.telefono || "-"} · Notas: ${h.cliente.notas || "-"}<br>Total facturado: ${money(h.totalFacturado)}<br>Total pagado: ${money(h.totalPagado || 0)}<br>Total pendiente: ${money(h.totalPendiente || 0)}<br>Total neto recibido: ${money(h.totalNetoRecibido)}<br>Cantidad de facturas: ${h.cantidadFacturas}<br>Última factura: ${h.ultimaFactura ? h.ultimaFactura.folio : "-"}<div class="table-wrap"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Total</th><th>Neto</th></tr></thead><tbody>${lista}</tbody></table></div>`;
   } catch (e) { showMsg(e.message); }
@@ -790,6 +791,23 @@ async function loadContabilidad() {
   $("contaBody").innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${typeof v === "number" ? money(v) : v}</td></tr>`).join("");
   $("contaMsg").textContent = "";
 }
+window.copiarPortalLink = async id => {
+  try {
+    const r = await api("/api/Clientes/" + id + "/portal-link", { method: "POST" });
+    const url = location.origin + r.url;
+    if (navigator.clipboard) await navigator.clipboard.writeText(url);
+    $("portalLinkMsg").textContent = "Link: " + url;
+  } catch (e) { showMsg(e.message); }
+};
+window.regenerarPortalLink = async id => {
+  if (!confirm("Regenerar el link? El anterior dejara de funcionar.")) return;
+  try {
+    const r = await api("/api/Clientes/" + id + "/portal-regenerar", { method: "POST" });
+    const url = location.origin + r.url;
+    if (navigator.clipboard) await navigator.clipboard.writeText(url);
+    $("portalLinkMsg").textContent = "Nuevo link: " + url;
+  } catch (e) { showMsg(e.message); }
+};
 $("contaVerBtn").addEventListener("click", () => loadContabilidad().catch(e => showMsg(e.message)));
 $("contaExcelBtn").addEventListener("click", async () => {
   try { await descargarArchivo("/api/Contabilidad/exportar-excel?" + contaQuery(), "contabilidad.xlsx"); }
