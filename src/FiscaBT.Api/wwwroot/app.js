@@ -190,7 +190,7 @@ async function initApp() {
   }
   actualizarSesionInfo();
   $("auditoriaBtn").hidden = !isAdmin();
-  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"]').forEach(b => b.hidden = !isAdmin());
+  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"]').forEach(b => b.hidden = !isAdmin());
   $("borrarPruebaBtn").hidden = !isAdmin();
   $("cargarPruebaBtn").hidden = !isAdmin();
   if (location.hostname.includes("fiscabt-prod")) { $("cargarPruebaBtn").disabled = true; $("cargarPruebaBtn").textContent = "No disponible en Prod"; }
@@ -369,6 +369,8 @@ $("alertasBtn").addEventListener("click", async () => {
   const panel = $("alertasPanel");
   panel.hidden = !panel.hidden;
   if (!panel.hidden) { try { await loadAlertas(); } catch (e) { showMsg(e.message); } }
+  const urg = $("urgenteCard");
+  if (urg) { urg.hidden = false; urg.scrollIntoView({ behavior: "smooth", block: "start" }); }
 });
 
 $("crearOperadorBtn").addEventListener("click", async () => {
@@ -761,6 +763,28 @@ async function loadRespaldos() {
     } catch (e) { $("respaldosMsg").textContent = ""; showMsg(e.message); }
   }));
 }
+async function loadConfig() {
+  const c = await api("/api/Admin/configuracion");
+  $("cfgSmtpHost").value = c.smtpHost || "";
+  $("cfgSmtpPort").value = c.smtpPort || "587";
+  $("cfgSmtpUser").value = c.smtpUser || "";
+  $("cfgWhatsapp").value = c.whatsappNumero || "";
+  $("cfgPassInfo").textContent = "Password SMTP por variable: " + (c.passConfigurado ? "configurado" : "NO configurado");
+}
+$("cfgGuardarBtn").addEventListener("click", async () => {
+  try {
+    $("cfgMsg").textContent = "Guardando...";
+    await api("/api/Admin/configuracion", { method: "POST", body: JSON.stringify({ smtpHost: $("cfgSmtpHost").value.trim(), smtpPort: $("cfgSmtpPort").value.trim(), smtpUser: $("cfgSmtpUser").value.trim(), whatsappNumero: $("cfgWhatsapp").value.trim() }) });
+    $("cfgMsg").textContent = "Configuracion guardada";
+  } catch (e) { $("cfgMsg").textContent = ""; showMsg(e.message); }
+});
+$("cfgEnviarBtn").addEventListener("click", async () => {
+  try {
+    $("cfgMsg").textContent = "Enviando...";
+    const r = await api("/api/Admin/enviar-recordatorios", { method: "POST" });
+    $("cfgMsg").textContent = "Recordatorios enviados: " + r.enviados;
+  } catch (e) { $("cfgMsg").textContent = ""; showMsg(e.message); }
+});
 $("crearRespaldoBtn").addEventListener("click", async () => {
   try {
     $("respaldosMsg").textContent = "Creando respaldo...";
@@ -777,6 +801,7 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   if (b.dataset.target === "auditoriaPanel") { try { await loadAuditoria(); } catch (e) { showMsg(e.message); } }
   if (b.dataset.target === "respaldosPanel") { try { await loadRespaldos(); } catch (e) { showMsg(e.message); } }
+  if (b.dataset.target === "configPanel") { try { await loadConfig(); } catch (e) { showMsg(e.message); } }
   document.querySelectorAll("#mainMenu .menu-btn").forEach(x => x.classList.remove("activo"));
   b.classList.add("activo");
 }));

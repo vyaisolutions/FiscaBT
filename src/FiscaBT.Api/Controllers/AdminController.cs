@@ -14,7 +14,8 @@ public class AdminController : ControllerBase
 {
     private readonly FiscaDbContext _db;
     private readonly IWebHostEnvironment? _env;
-    public AdminController(FiscaDbContext db, IWebHostEnvironment? env = null) { _db = db; _env = env; }
+    private readonly Microsoft.Extensions.Configuration.IConfiguration? _config;
+    public AdminController(FiscaDbContext db, IWebHostEnvironment? env = null, Microsoft.Extensions.Configuration.IConfiguration? config = null) { _db = db; _env = env; _config = config; }
 
     [HttpGet("empresa")]
     public async Task<IActionResult> Empresa()
@@ -432,4 +433,63 @@ public class AdminController : ControllerBase
     }
 
     public record RestaurarDto(string Nombre, string Confirmacion);
+
+    private Microsoft.Extensions.Configuration.IConfiguration ConfigOrEmpty()
+    {
+        if (_config != null) return _config;
+        return new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+    }
+
+    [HttpGet("configuracion")]
+    public async Task<IActionResult> Configuracion()
+    {
+        var cfg = ConfigOrEmpty();
+        var host = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "SmtpHost") ?? "";
+        var puerto = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "SmtpPort") ?? "587";
+        var usuario = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "SmtpUser") ?? "";
+        var whatsapp = await FiscaBT.Api.Servicios.SmtpEnviador.LeerAsync(_db, cfg, "WhatsappNumero") ?? "";
+        return Ok(new
+        {
+            smtpHost = host,
+            smtpPort = puerto,
+            smtpUser = usuario,
+            passConfigurado = !string.IsNullOrWhiteSpace(cfg["SMTP_PASSWORD"]),
+            whatsappNumero = whatsapp
+        });
+    }
+
+    [HttpPost("configuracion")]
+    public async Task<IActionResult> GuardarConfiguracion([FromBody] ConfigDto datos)
+    {
+        await GuardarValor("SmtpHost", datos.SmtpHost);
+        await GuardarValor("SmtpPort", datos.SmtpPort);
+        await GuardarValor("SmtpUser", datos.SmtpUser);
+        await GuardarValor("WhatsappNumero", datos.WhatsappNumero);
+        AuditarRespaldo("GUARDAR_CONFIG", "SMTP/WhatsApp");
+        await _db.SaveChangesAsync();
+        return Ok(new { guardado = true });
+    }
+
+    private async Task GuardarValor(string clave, string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return;
+        var existente = await _db.ConfigValores.FirstOrDefaultAsync(c => c.Clave == clave);
+        if (existente == null) _db.ConfigValores.Add(new FiscaBT.Api.Models.ConfigValor { Clave = clave, Valor = valor.Trim() });
+        else existente.Valor = valor.Trim();
+    }
+
+    [HttpPost("enviar-recordatorios")]
+    public async Task<IActionResult> EnviarRecordatorios()
+    {
+        var correo = new FiscaBT.Api.Servicios.SmtpEnviador(ConfigOrEmpty(), _db);
+        var enviados = await FiscaBT.Api.Servicios.RecordatorioService.EnviarPendientesAsync(_db, correo, DateTime.Today,
+            (accion, detalle) =>
+            {
+                AuditarRespaldo(accion, detalle);
+                return Task.CompletedTask;
+            });
+        return Ok(new { enviados });
+    }
+
+    public record ConfigDto(string? SmtpHost, string? SmtpPort, string? SmtpUser, string? WhatsappNumero);
 }

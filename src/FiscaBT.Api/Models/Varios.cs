@@ -45,3 +45,19 @@ public class Webhook
     public string Evento { get; set; } = "factura.creada";
     public bool Activo { get; set; } = true;
 }
+
+public class RecordatorioEnviado
+{
+    public int Id { get; set; }
+    public int FacturaId { get; set; }
+    public string Canal { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; }
+    public DateTime CreadaEn { get; set; } = DateTime.UtcNow;
+}
+
+public class ConfigValor
+{
+    public int Id { get; set; }
+    public string Clave { get; set; } = string.Empty;
+    public string Valor { get; set; } = string.Empty;
+}

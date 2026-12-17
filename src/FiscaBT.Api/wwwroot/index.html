@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -92,6 +92,22 @@
     <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>AcciÃ³n</th><th>Detalle</th><th>IP</th></tr></thead><tbody id="auditoriaBody"></tbody></table></div>
   </div>
 
+  <div id="configPanel" class="card" hidden>
+    <h2>Configuracion</h2>
+    <div class="row wrap">
+      <input id="cfgSmtpHost" placeholder="SMTP host">
+      <input id="cfgSmtpPort" placeholder="Puerto" value="587">
+      <input id="cfgSmtpUser" placeholder="SMTP usuario">
+      <input id="cfgWhatsapp" placeholder="WhatsApp numero">
+    </div>
+    <div class="row wrap">
+      <button id="cfgGuardarBtn" type="button">Guardar</button>
+      <button id="cfgEnviarBtn" type="button">Enviar recordatorios ahora</button>
+      <span id="cfgMsg"></span>
+    </div>
+    <div id="cfgPassInfo" class="muted"></div>
+  </div>
+
   <div id="respaldosPanel" class="card" hidden>
     <h2>Respaldos</h2>
     <div class="row wrap">
@@ -126,7 +142,7 @@
       <div class="card"><h2>Facturado vs Cobrado por mes</h2><canvas id="graficaFacturadoCobrado" width="520" height="260"></canvas></div>
     </div>
     <div id="dashboardCards" class="cards"></div>
-    <div class="card"><h2>Por cobrar urgente</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="urgenteBody"></tbody></table></div></div>
+    <div class="card" id="urgenteCard"><h2>Por cobrar urgente</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="urgenteBody"></tbody></table></div></div>
     <div id="topClientesCards" class="cards"></div>
   </section>
 
@@ -361,10 +377,11 @@
     <button class="menu-btn extra" data-target="auditoriaPanel">ðŸ›¡ï¸<span>AuditorÃ­a</span></button>
     <button class="menu-btn extra" data-target="respaldosPanel">ðŸ’¾<span>Respaldos</span></button>
     <button class="menu-btn extra" id="menuProbarBtn">âœ…<span>Probar todo</span></button>
+    <button class="menu-btn extra" data-target="configPanel" id="configMenuBtn" type="button">Config</button>
     <button class="menu-btn" id="masMenuBtn" type="button">···<span>Mas</span></button>
   </nav>
   <button id="fabNueva" type="button" title="Nueva factura">+</button>
 </div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

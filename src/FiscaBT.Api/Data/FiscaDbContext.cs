@@ -31,4 +31,6 @@ public class FiscaDbContext : DbContext
     public DbSet<Comentario> Comentarios => Set<Comentario>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<Webhook> Webhooks => Set<Webhook>();
+    public DbSet<RecordatorioEnviado> RecordatoriosEnviados => Set<RecordatorioEnviado>();
+    public DbSet<ConfigValor> ConfigValores => Set<ConfigValor>();
 }

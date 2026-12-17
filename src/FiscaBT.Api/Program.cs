@@ -93,6 +93,8 @@ builder.Services.AddAuthentication("Bearer")
 builder.Services.AddAuthorization();
 
 builder.Services.AddHostedService<FiscaBT.Api.Servicios.RespaldoNocturnoService>();
+builder.Services.AddScoped<FiscaBT.Api.Servicios.IEnviadorCorreo, FiscaBT.Api.Servicios.SmtpEnviador>();
+builder.Services.AddHostedService<FiscaBT.Api.Servicios.RecordatoriosDiariosService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -166,7 +168,9 @@ try
             "CREATE TABLE IF NOT EXISTS ArchivosAdjuntos (Id INTEGER PRIMARY KEY AUTOINCREMENT, EntidadTipo TEXT NOT NULL, EntidadId INTEGER NOT NULL, NombreArchivo TEXT NOT NULL, Ruta TEXT NOT NULL, Fecha TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS Comentarios (Id INTEGER PRIMARY KEY AUTOINCREMENT, EntidadTipo TEXT NOT NULL, EntidadId INTEGER NOT NULL, Texto TEXT NOT NULL, Usuario TEXT NOT NULL, Fecha TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS ApiKeys (Id INTEGER PRIMARY KEY AUTOINCREMENT, Nombre TEXT NOT NULL, ClaveHash TEXT NOT NULL, FechaCreacion TEXT NOT NULL, Activa INTEGER NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS Webhooks (Id INTEGER PRIMARY KEY AUTOINCREMENT, Url TEXT NOT NULL, Evento TEXT NOT NULL, Activo INTEGER NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS Webhooks (Id INTEGER PRIMARY KEY AUTOINCREMENT, Url TEXT NOT NULL, Evento TEXT NOT NULL, Activo INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS RecordatoriosEnviados (Id INTEGER PRIMARY KEY AUTOINCREMENT, FacturaId INTEGER NOT NULL, Canal TEXT NOT NULL, Fecha TEXT NOT NULL, CreadaEn TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS ConfigValores (Id INTEGER PRIMARY KEY AUTOINCREMENT, Clave TEXT NOT NULL, Valor TEXT NOT NULL)"
         })
         {
             try { await db.Database.ExecuteSqlRawAsync(alter); } catch { }
