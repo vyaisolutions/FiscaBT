@@ -55,8 +55,9 @@ public class ExtrasController : ControllerBase
     public async Task<ActionResult> Subir(string tipo, int id, IFormFile archivo)
     {
         if (archivo == null || archivo.Length == 0) return BadRequest("Sube un archivo");
+        if (archivo.Length > 5 * 1024 * 1024) return BadRequest("Máximo 5MB");
         var ext = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-        if (ext is not (".pdf" or ".png" or ".jpg" or ".jpeg" or ".xlsx")) return BadRequest("Solo PDF, imagen o Excel");
+        if (ext is not (".xml" or ".pdf")) return BadRequest("Solo .xml y .pdf");
         var dir = Path.Combine(_env.WebRootPath, "uploads");
         Directory.CreateDirectory(dir);
         var nombre = $"{Guid.NewGuid():N}{ext}";

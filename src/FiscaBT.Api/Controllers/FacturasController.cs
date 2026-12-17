@@ -148,8 +148,36 @@ public class FacturasController : ControllerBase
         existing.Fecha = factura.Fecha;
         existing.Status = factura.Status;
         (existing.Iva, existing.Total) = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularFactura(existing.Subtotal);
+        var calc = FiscaBT.Api.Servicios.CalculosFinancieros.CalcularComision(existing.Total);
+        foreach (var c in await _db.Comisiones.Where(c => c.FacturaId == id).ToListAsync())
+        {
+            c.TotalFactura = existing.Total;
+            c.MontoComision = calc.MontoComision;
+            c.IvaComision = calc.IvaComision;
+            c.NetoComercio = calc.NetoComercio;
+            c.FechaCalculo = DateTime.UtcNow;
+        }
+        _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
+        {
+            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Accion = "EDITAR_FACTURA",
+            Detalle = $"Factura {existing.Folio} editada",
+            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Cuando = DateTime.UtcNow
+        });
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    [HttpGet("siguiente-folio")]
+    public async Task<ActionResult> SiguienteFolio(int clienteId)
+    {
+        if (!await _db.Clientes.AnyAsync(c => c.Id == clienteId)) return BadRequest("El ClienteId no existe");
+        var usados = (await _db.Facturas.Where(f => f.ClienteId == clienteId).Select(f => f.Folio).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var n = 1;
+        while (usados.Contains($"F-{n:000}")) n++;
+        return Ok(new { folio = $"F-{n:000}" });
     }
 
     [HttpPost("{id}/clonar")]

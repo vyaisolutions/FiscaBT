@@ -277,7 +277,7 @@ public class ExportacionesController : ControllerBase
         var fila = filas.FirstOrDefault();
         if (fila == null) return NotFound();
         var emp = await _db.Empresas.FirstOrDefaultAsync();
-        var empresaTxt = emp == null ? "" : $"{emp.Nombre} | RFC {emp.Rfc} | {emp.Direccion} | {emp.Telefono} | {emp.Email}";
+        var empresaTxt = emp == null ? "FiscaBT" : $"{emp.Nombre} | RFC {emp.Rfc} | {emp.Direccion} | {emp.Telefono} | {emp.Email}" + (string.IsNullOrWhiteSpace(emp.Logo) ? "" : $" | Logo: {emp.Logo}");
         var bytes = GenerarPdf(fila, empresaTxt);
         return File(bytes, "application/pdf", $"factura-{fila.Folio}.pdf");
     }

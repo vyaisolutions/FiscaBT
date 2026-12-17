@@ -705,6 +705,21 @@ $("descargarPdfBtn").addEventListener("click", async () => {
 });
 function calcFactura() { const s = Number($("facturaSubtotal").value || 0); $("facturaCalc").textContent = `IVA: ${money(s * 0.16)} · Total: ${money(s * 1.16)}`; }
 $("facturaSubtotal").addEventListener("input", calcFactura);
+async function sugerirFolioSiVacio() {
+  if ($("facturaFolio").value.trim() || !$("facturaCliente").value) return;
+  try {
+    const r = await api("/api/Facturas/siguiente-folio?clienteId=" + $("facturaCliente").value);
+    if (!$("facturaFolio").value.trim()) $("facturaFolio").value = r.folio;
+  } catch (e) { showMsg(e.message); }
+}
+$("facturaCliente").addEventListener("change", sugerirFolioSiVacio);
+$("folioSugerirBtn").addEventListener("click", async () => {
+  if (!$("facturaCliente").value) { msgLocal("facturaMsg", "Falta seleccionar Cliente", false); return; }
+  try {
+    const r = await api("/api/Facturas/siguiente-folio?clienteId=" + $("facturaCliente").value);
+    $("facturaFolio").value = r.folio;
+  } catch (e) { msgLocal("facturaMsg", e.message || "No se pudo sugerir folio", false); }
+});
 $("facturaForm").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("facturaSubmitBtn");
@@ -889,7 +904,9 @@ $("busquedaGlobal").addEventListener("input", async () => {
   $("busquedaResultados").innerHTML =
     d.clientes.map(c => `<div>Cliente: ${c.nombre} (${c.rfc})</div>`).join("") +
     d.facturas.map(f => `<div>Factura: ${f.folio} · ${money(f.total)}</div>`).join("") +
-    d.cotizaciones.map(c => `<div>Cotización: ${c.folio} · ${c.estado}</div>`).join("") || "Sin resultados";
+    d.cotizaciones.map(c => `<div>Cotización: ${c.folio} · ${c.estado}</div>`).join("") +
+    (d.pagos || []).map(p => `<div>Pago: factura ${p.facturaId} · ${money(p.monto)} (${p.metodo})</div>`).join("") +
+    (d.notas || []).map(n => `<div>Nota ${n.entidadTipo} ${n.entidadId}: ${n.texto} · ${n.usuario}</div>`).join("") || "Sin resultados";
 });
 document.addEventListener("keydown", e => {
   if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); $("busquedaGlobal").focus(); }
@@ -1063,7 +1080,7 @@ window.verAdjuntosComentarios = async (tipo, id) => {
   div.hidden = false;
   const archivos = await api("/api/Archivos/" + tipo + "/" + id);
   const comentarios = await api("/api/Comentarios?tipo=" + encodeURIComponent(tipo) + "&id=" + id);
-  div.innerHTML = `<b>Archivos</b><div>${archivos.map(a => `<div>${a.nombreArchivo} <a href="/api/Archivos/descargar/${a.id}">Descargar</a> ${isAdmin() ? `<button type="button" onclick="borrarArchivo(${a.id},'${tipo}',${id})">Eliminar</button>` : ""}</div>`).join("") || "Sin archivos"}</div><div class="row wrap"><input id="adjuntoArchivo" type="file"><button type="button" onclick="subirAdjunto('${tipo}',${id})">Subir</button></div><b>Comentarios</b><div>${comentarios.map(c => `<div>${String(c.fecha).slice(0, 19).replace("T", " ")} · ${c.usuario}: ${c.texto} ${isAdmin() ? `<button type="button" onclick="borrarComentario(${c.id},'${tipo}',${id})">Eliminar comentario</button>` : ""}</div>`).join("") || "Sin comentarios"}</div><div class="row wrap"><input id="comentarioTexto" placeholder="Escribe un comentario"><button type="button" onclick="crearComentario('${tipo}',${id})">Comentar</button></div>`;
+  div.innerHTML = `<b>Archivos</b><div>${archivos.map(a => `<div>${a.nombreArchivo} <a href="/api/Archivos/descargar/${a.id}">Descargar</a> ${isAdmin() ? `<button type="button" onclick="borrarArchivo(${a.id},'${tipo}',${id})">Eliminar</button>` : ""}</div>`).join("") || "Sin archivos"}</div><div class="row wrap"><input id="adjuntoArchivo" type="file" accept=".xml,.pdf"><button type="button" onclick="subirAdjunto('${tipo}',${id})">Subir</button></div><small>Solo .xml y .pdf, máximo 5MB</small><b>Comentarios</b><div>${comentarios.map(c => `<div>${String(c.fecha).slice(0, 19).replace("T", " ")} · ${c.usuario}: ${c.texto} ${isAdmin() ? `<button type="button" onclick="borrarComentario(${c.id},'${tipo}',${id})">Eliminar comentario</button>` : ""}</div>`).join("") || "Sin comentarios"}</div><div class="row wrap"><input id="comentarioTexto" placeholder="Escribe un comentario"><button type="button" onclick="crearComentario('${tipo}',${id})">Comentar</button></div>`;
 };
 window.subirAdjunto = async (tipo, id) => {
   const file = $("adjuntoArchivo").files[0]; if (!file) return;
