@@ -69,7 +69,7 @@ public class Fase19Tests : IDisposable
     }
 
     [Fact]
-    public async Task GenerarToken_EsLargoYAleatorio()
+    public void GenerarToken_EsLargoYAleatorio()
     {
         var t1 = PortalController.GenerarToken();
         var t2 = PortalController.GenerarToken();
