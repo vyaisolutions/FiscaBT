@@ -35,4 +35,5 @@ public class FiscaDbContext : DbContext
     public DbSet<ConfigValor> ConfigValores => Set<ConfigValor>();
     public DbSet<MesCerrado> MesesCerrados => Set<MesCerrado>();
     public DbSet<LinkCobro> LinksCobro => Set<LinkCobro>();
+    public DbSet<ResumenIA> ResumenesIA => Set<ResumenIA>();
 }

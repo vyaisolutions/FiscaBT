@@ -71,6 +71,15 @@ public class LinkCobro
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 }
 
+public class ResumenIA
+{
+    public int Id { get; set; }
+    public int Anio { get; set; }
+    public int Mes { get; set; }
+    public string Texto { get; set; } = string.Empty;
+    public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
+}
+
 public class MesCerrado
 {
     public int Id { get; set; }

@@ -190,7 +190,7 @@ async function initApp() {
   }
   actualizarSesionInfo();
   $("auditoriaBtn").hidden = !isAdmin();
-  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"], #mainMenu .menu-btn[data-target="contaPanel"], #mainMenu .menu-btn[data-target="estadoPanel"]').forEach(b => b.hidden = !isAdmin());
+  document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"], #mainMenu .menu-btn[data-target="contaPanel"], #mainMenu .menu-btn[data-target="estadoPanel"], #mainMenu .menu-btn[data-target="resumenIAPanel"]').forEach(b => b.hidden = !isAdmin());
   $("borrarPruebaBtn").hidden = !isAdmin();
   $("cargarPruebaBtn").hidden = !isAdmin();
   if (location.hostname.includes("fiscabt-prod")) { $("cargarPruebaBtn").disabled = true; $("cargarPruebaBtn").textContent = "No disponible en Prod"; }
@@ -200,7 +200,7 @@ async function initApp() {
   $("apiKeysBtn").hidden = !isAdmin();
   restaurarFiltrosFacturas();
   await loadClientes();
-  await Promise.all([loadDashboard(), loadReportes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadUrgente(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda(), loadProveedores(), loadGastos(), loadProductos(), loadCuentas(), loadEmpresas(), loadNotificaciones()]);
+  await Promise.all([loadDashboard(), loadReportes(), loadFacturas(), loadConciliacion(), loadGraficas(), loadAlertas(), loadCobro(), loadUrgente(), loadReporteMensual(), loadCotizaciones(), loadConceptos(), loadRecurrentes(), loadAgenda(), loadProveedores(), loadGastos(), loadProductos(), loadCuentas(), loadEmpresas(), loadNotificaciones(), loadResumenIACard()]);
 }
 
 const FILTROS_FACTURAS_KEY = "fisca_filtros_facturas";
@@ -399,6 +399,7 @@ $("probarTodoBtn").addEventListener("click", async () => {
   if (typeof isAdmin === "function" && isAdmin()) paginas.push(["Respaldos", loadRespaldos]);
   if (typeof isAdmin === "function" && isAdmin()) paginas.push(["Configuracion", loadConfig]);
   if (typeof isAdmin === "function" && isAdmin()) paginas.push(["Contabilidad", loadContabilidad]);
+  if (typeof isAdmin === "function" && isAdmin()) paginas.push(["ResumenIA", loadResumenIA]);
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fallos = [];
   for (const [nombre, cargar] of paginas) {
@@ -814,6 +815,48 @@ async function loadEstado() {
   $("estadoBody").innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
 }
 $("estadoVerBtn").addEventListener("click", () => loadEstado().catch(e => showMsg(e.message)));
+let resumenIAId = null;
+async function loadResumenIA() {
+  const hoy = new Date();
+  const a = Number($("resumenIAAnio").value || hoy.getFullYear()), m = Number($("resumenIAMes").value || (hoy.getMonth() + 1));
+  try {
+    const r = await api(`/api/ResumenIA?anio=${a}&mes=${m}`);
+    if (r.existe) {
+      resumenIAId = r.id;
+      $("resumenIATexto").textContent = r.texto;
+      $("resumenIALineas").innerHTML = r.texto.split("\n").slice(1, 3).join("<br>");
+    } else {
+      resumenIAId = null;
+      $("resumenIATexto").textContent = "Sin resumen para ese mes. Genera uno.";
+      $("resumenIALineas").textContent = "Sin resumen generado";
+    }
+  } catch (e) { if (isAdmin()) throw e; resumenIAId = null; }
+}
+async function loadResumenIACard() {
+  if (!isAdmin()) return;
+  const hoy = new Date();
+  try {
+    const r = await api(`/api/ResumenIA?anio=${hoy.getFullYear()}&mes=${hoy.getMonth() + 1}`);
+    if (r.existe) $("resumenIALineas").innerHTML = r.texto.split("\n").slice(1, 3).join("<br>");
+  } catch { }
+}
+$("resumenIAGenBtn").addEventListener("click", async () => {
+  try {
+    $("resumenIAMsg").textContent = "Generando...";
+    const hoy = new Date();
+    const r = await api("/api/ResumenIA/generar", { method: "POST", body: JSON.stringify({ anio: Number($("resumenIAAnio").value || hoy.getFullYear()), mes: Number($("resumenIAMes").value || (hoy.getMonth() + 1)) }) });
+    resumenIAId = r.id;
+    $("resumenIATexto").textContent = r.texto;
+    $("resumenIAMsg").textContent = "Listo";
+    await loadResumenIACard();
+  } catch (e) { $("resumenIAMsg").textContent = ""; showMsg(e.message); }
+});
+$("resumenIAPdfBtn").addEventListener("click", async () => {
+  try {
+    if (!resumenIAId) { showMsg("Genera el resumen primero"); return; }
+    await descargarArchivo("/api/ResumenIA/" + resumenIAId + "/pdf", "resumen-ia.pdf");
+  } catch (e) { showMsg(e.message); }
+});
 window.copiarPortalLink = async id => {
   try {
     const r = await api("/api/Clientes/" + id + "/portal-link", { method: "POST" });
@@ -879,6 +922,7 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
   if (b.dataset.target === "configPanel") { try { await loadConfig(); } catch (e) { showMsg(e.message); } }
   if (b.dataset.target === "contaPanel") { try { await loadContabilidad(); } catch (e) { showMsg(e.message); } }
   if (b.dataset.target === "estadoPanel") { try { await loadEstado(); } catch (e) { showMsg(e.message); } }
+  if (b.dataset.target === "resumenIAPanel") { try { await loadResumenIA(); } catch (e) { showMsg(e.message); } }
   document.querySelectorAll("#mainMenu .menu-btn").forEach(x => x.classList.remove("activo"));
   b.classList.add("activo");
 }));

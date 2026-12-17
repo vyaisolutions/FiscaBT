@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -136,6 +136,24 @@
     <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Valor</th></tr></thead><tbody id="contaBody"></tbody></table></div>
   </div>
 
+  <div id="resumenIAPanel" class="card" hidden>
+    <h2>Resumen IA del mes</h2>
+    <div class="row wrap">
+      <div class="mesanio" data-mesanio id="selectorResumenIA">
+        <input id="resumenIAMes" type="hidden">
+        <input id="resumenIAAnio" type="hidden">
+        <button type="button" class="ma-btn ma-mes-btn">Mes: -</button>
+        <button type="button" class="ma-btn ma-anio-btn">Anio: -</button>
+        <div class="ma-pop ma-pop-mes" hidden></div>
+        <div class="ma-pop ma-pop-anio" hidden></div>
+      </div>
+      <button id="resumenIAGenBtn" type="button" class="primary">Generar resumen del mes</button>
+      <button id="resumenIAPdfBtn" type="button">Descargar PDF</button>
+      <span id="resumenIAMsg"></span>
+    </div>
+    <pre id="resumenIATexto" class="detalle"></pre>
+  </div>
+
   <div id="estadoPanel" class="card" hidden>
     <h2>Estado del sistema</h2>
     <div class="row wrap">
@@ -178,6 +196,7 @@
       <div class="card"><h2>Facturado vs Cobrado por mes</h2><canvas id="graficaFacturadoCobrado" width="520" height="260"></canvas></div>
     </div>
     <div id="dashboardCards" class="cards"></div>
+    <div class="card" id="resumenIACard"><h3>Resumen IA del mes</h3><div id="resumenIALineas" class="muted">Sin resumen generado</div></div>
     <div class="card" id="urgenteCard"><h2>Por cobrar urgente</h2><div class="table-wrap"><table><thead><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="urgenteBody"></tbody></table></div></div>
     <div id="topClientesCards" class="cards"></div>
   </section>
@@ -418,10 +437,11 @@
     <button class="menu-btn extra" data-target="configPanel" id="configMenuBtn" type="button">Config</button>
     <button class="menu-btn extra" data-target="contaPanel" id="contaMenuBtn" type="button">Contabilidad</button>
     <button class="menu-btn extra" data-target="estadoPanel" id="estadoMenuBtn" type="button">Estado</button>
+    <button class="menu-btn extra" data-target="resumenIAPanel" id="resumenIAMenuBtn" type="button">Resumen IA</button>
     <button class="menu-btn" id="masMenuBtn" type="button">···<span>Mas</span></button>
   </nav>
   <button id="fabNueva" type="button" title="Nueva factura">+</button>
 </div>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
