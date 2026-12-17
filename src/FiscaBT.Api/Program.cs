@@ -31,7 +31,7 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     ["ConnectionStrings:Default"] = connectionString
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<FiscaBT.Api.Seguridad.SoloVerFiltro>());
 builder.Services.AddSingleton<LoginRateLimiter>();
 
 // CORS: frontend local y cualquier subdominio de Azure App Service
@@ -187,6 +187,19 @@ try
             Email = "admin@test.com",
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(seedPassword),
             Rol = "Admin"
+        });
+        await db.SaveChangesAsync();
+    }
+    var soloVerPassword = builder.Configuration["SOLO_VER_PASSWORD"];
+    if (!string.IsNullOrWhiteSpace(soloVerPassword)
+        && !await db.Usuarios.AnyAsync(u => u.Rol == "Solo Ver"))
+    {
+        db.Usuarios.Add(new Usuario
+        {
+            Nombre = "Solo Ver",
+            Email = "solo.ver@test.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(soloVerPassword),
+            Rol = "Solo Ver"
         });
         await db.SaveChangesAsync();
     }

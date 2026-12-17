@@ -65,7 +65,7 @@ public class AuthController : ControllerBase
     {
         var clave = LoginRateLimiter.Clave(Ip, dto.Email);
         if (_limiter.EstaBloqueado(clave, DateTime.UtcNow))
-            return StatusCode(429, "Cuenta bloqueada 15 minutos por intentos fallidos");
+            return StatusCode(429, "Demasiados intentos, espera 15 min");
 
         var usuario = await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
         if (usuario != null && !usuario.Activo)
@@ -74,7 +74,7 @@ public class AuthController : ControllerBase
         {
             var bloqueado = _limiter.RegistrarFallo(clave, DateTime.UtcNow);
             await Auditar(dto.Email, "LOGIN_FALLIDO", bloqueado ? "Bloqueado 15 min" : "Password incorrecto");
-            if (bloqueado) return StatusCode(429, "Cuenta bloqueada 15 minutos por intentos fallidos");
+            if (bloqueado) return StatusCode(429, "Demasiados intentos, espera 15 min");
             return Unauthorized("Email o contraseña incorrectos");
         }
 
@@ -185,6 +185,25 @@ public class AuthController : ControllerBase
         await _db.SaveChangesAsync();
         await Auditar(User.FindFirst(ClaimTypes.Email)?.Value ?? "bootstrap", "MAKE_ADMIN", dto.Email);
         return Ok(new { usuario.Id, usuario.Email, usuario.Nombre, usuario.Rol });
+    }
+
+    [Authorize]
+    [HttpGet("sesion")]
+    public ActionResult Sesion()
+    {
+        if (!Request.Cookies.TryGetValue(CookieNombre, out var token) || string.IsNullOrWhiteSpace(token))
+            return Unauthorized();
+        DateTime expira;
+        try
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+            expira = jwt.ValidTo;
+        }
+        catch { return Unauthorized(); }
+        var minutos = Math.Max(0, (int)Math.Ceiling((expira - DateTime.UtcNow).TotalMinutes));
+        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? "";
+        var rol = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+        return Ok(new { email, rol, expiraEnMinutos = minutos });
     }
 
     private string GenerarToken(Usuario u, DateTime expira)

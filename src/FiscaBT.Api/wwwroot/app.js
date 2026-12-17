@@ -3,6 +3,15 @@ const money = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractio
 let usuarioActual = null;
 const isAdmin = () => usuarioActual?.rol === "Admin";
 const isOperador = () => usuarioActual?.rol === "Operador";
+const isSoloVer = () => usuarioActual?.rol === "Solo Ver";
+async function actualizarSesionInfo() {
+  try {
+    const s = await api("/api/Auth/sesion");
+    const h = Math.floor(s.expiraEnMinutos / 60), m = s.expiraEnMinutos % 60;
+    $("sesionInfo").textContent = `Sesión expira en ${h}h ${m}m`;
+  } catch { $("sesionInfo").textContent = ""; }
+}
+setInterval(() => { if (!$("appView").hidden) actualizarSesionInfo(); }, 60000);
 let clientes = [];
 let clientesVisiblesCache = [];
 
@@ -162,6 +171,19 @@ async function initApp() {
     $("clienteForm").hidden = true;
     $("facturaForm").hidden = true;
   }
+  if (isSoloVer()) {
+    $("clienteForm").hidden = true;
+    $("facturaForm").hidden = true;
+    $("gastoForm").hidden = true;
+    $("exportarExcelBtn").hidden = true;
+    $("exportarClientesBtn").hidden = true;
+    $("descargarPdfBtn").hidden = true;
+    $("backupDbBtn").hidden = true;
+    $("respaldoCompletoBtn").hidden = true;
+    $("borrarPruebaBtn").hidden = true;
+    $("cargarPruebaBtn").hidden = true;
+  }
+  actualizarSesionInfo();
   $("auditoriaBtn").hidden = !isAdmin();
   $("borrarPruebaBtn").hidden = !isAdmin();
   $("cargarPruebaBtn").hidden = !isAdmin();
@@ -636,7 +658,7 @@ async function loadAuditoria() {
   if ($("auditoriaFecha").value) params.set("fecha", $("auditoriaFecha").value);
   const q = params.toString();
   const rows = await api("/api/Admin/auditoria" + (q ? "?" + q : ""));
-  $("auditoriaBody").innerHTML = rows.map(a => `<tr><td>${String(a.fecha).slice(0, 19).replace("T", " ")}</td><td>${a.usuario}</td><td>${a.accion}</td><td>${a.detalle}</td></tr>`).join("") || `<tr><td colspan="4">Sin registros</td></tr>`;
+  $("auditoriaBody").innerHTML = rows.map(a => `<tr><td>${String(a.fecha).slice(0, 19).replace("T", " ")}</td><td>${a.usuario}</td><td>${a.accion}</td><td>${a.detalle}</td><td>${a.ip || ""}</td></tr>`).join("") || `<tr><td colspan="5">Sin registros</td></tr>`;
 }
 $("auditoriaBtn").addEventListener("click", async () => {
   const panel = $("auditoriaPanel");

@@ -119,7 +119,7 @@ public class AdminController : ControllerBase
         if (fecha.HasValue)
             q = q.Where(a => a.Cuando.Date == fecha.Value.Date);
         var rows = await q.OrderByDescending(a => a.Cuando).Take(500)
-            .Select(a => new { Fecha = a.Cuando, Usuario = a.Quien, a.Accion, a.Detalle })
+            .Select(a => new { Fecha = a.Cuando, Usuario = a.Quien, a.Accion, a.Detalle, Ip = a.Ip })
             .ToListAsync();
         return Ok(rows);
     }
