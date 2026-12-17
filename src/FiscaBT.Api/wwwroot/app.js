@@ -781,6 +781,13 @@ document.querySelectorAll("#mainMenu .menu-btn[data-target]").forEach(b => b.add
   b.classList.add("activo");
 }));
 $("menuProbarBtn").addEventListener("click", () => $("probarTodoBtn").click());
+$("masMenuBtn").addEventListener("click", () => $("mainMenu").classList.toggle("menu-expandida"));
+$("fabNueva").addEventListener("click", () => {
+  const panel = $("facturasPanel");
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => $("facturaCliente").focus(), 400);
+});
 $("auditoriaBuscarBtn").addEventListener("click", () => loadAuditoria().catch(e => showMsg(e.message)));
 $("cargarPruebaBtn").addEventListener("click", async () => {
   const btn = $("cargarPruebaBtn");
