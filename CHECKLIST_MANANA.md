@@ -35,3 +35,15 @@ curl.exe -s -o NUL -w "health=%{http_code}`n" --max-time 45 https://fiscabt-prod
 
 Esperado: Facturas 0 en la tabla, Dashboard $0, `health=200`.
 Si algo sale mal: NO reintentes borrar; restaura el `.db` del paso 1 y avisa.
+
+## Probar Fases 11-15 en Staging (sin tocar Prod)
+
+Staging: https://fiscabt-staging.azurewebsites.net (usuario admin@test.com).
+
+1. Fase 11: entra como Admin, arriba debe decir "Sesión expira en Xh Ym". Abre Auditoría: hay filas de Login. Si existe `SOLO_VER_PASSWORD` en App Settings de Staging, entra como solo.ver@test.com: no ve botones de crear/borrar y borrar da 403.
+2. Fase 12: crea una factura sin folio (usa Sugerir). En detalle, Descargar PDF abre PDF con logo. Edita monto: IVA/total se recalculan. Sube un .xml en adjuntos y descárgalo.
+3. Fase 13: en detalle de factura registra un abono menor al total: badge PARCIAL con barra. Registra otro por el saldo: pasa a Pagada. Intenta pagar de más: error, no deja. Botón "Copiar WhatsApp" copia el texto. Reportes trae Excel/PDF con columnas cobrado/pendiente.
+4. Fase 14: como Admin abre Respaldos, pica "Crear respaldo ahora", descarga el .db y verifica que abre. NO piques Restaurar en Staging con datos que quieras conservar (guarda respaldo previo primero, la página lo hace sola).
+5. Fase 15: en Clientes/Facturas aparecen ◀ ▶ con "Página 1 de N". Cambia el selector de empresa arriba: los datos se filtran por empresa.
+
+En Prod NO probar nada de esto todavía: Prod sigue limpio (Facturas 0, $0) hasta que se autorice.

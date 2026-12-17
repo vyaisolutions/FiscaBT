@@ -166,11 +166,13 @@ Para subir a staging, sigue los pasos de [DEPLOY.md](DEPLOY.md).
 dotnet test
 ```
 
-Resultado actual: **40 de 40 tests en verde**. Cubren MDR 0.035, IVA 16% de facturas
+Resultado actual: **87 de 87 tests en verde**. Cubren MDR 0.035, IVA 16% de facturas
 e IVA de comisión, redondeo a 2 decimales, password policy, bloqueo de login tras
 5 intentos, cada regla antifraude con sus 3 umbrales, conciliación exacta, con
-diferencia, faltantes y redondeo de 0.01, y los totales del Dashboard con filtro
-por mes y Top 5.
+diferencia, faltantes y redondeo de 0.01, los totales del Dashboard con filtro
+por mes y Top 5, expiración de sesión y 403 de Solo Ver (Fase 11), folio duplicado
+y adjuntos (Fase 12), sobrepago bloqueado y cobro por mes (Fase 13), respaldos y
+retención de 7 (Fase 14), y paginación, validaciones y filtro por empresa (Fase 15).
 
 Verificación de cierre de la V1: `dotnet build` con 0 errores y 0 warnings, y la API
 respondiendo en http://localhost:5111/ con los secretos cargados solo por entorno.
@@ -188,6 +190,20 @@ respondiendo en http://localhost:5111/ con los secretos cargados solo por entorn
 | 10 Limpieza | Endpoint exacto F-004/F-005, ADMIN_PASSWORD por entorno | ✅ |
 
 Resultado actual: **61 de 61 tests en verde** (`dotnet test FiscaBT.sln`).
+
+## Estado actual — Fases 11-15
+
+| Fase | Contenido | Tests | Evidencia |
+|---|---|---|---|
+| 11 Seguridad Pro | Sesión 8h con "expira en", lockout 15 min, página /Auditoría con IP, rol Solo Ver (403 en servidor) | bloqueo tras 5 fallos, 403 Solo Ver, auditoría | `GET /api/Auth/sesion`, `POST /api/Auth/login` 429 |
+| 12 Facturas reales | PDF con logo, folio automático `siguiente-folio`, PUT recalcula IVA/total/comisiones, adjuntos .xml/.pdf 5MB en /uploads | folio duplicado, adjuntos | `GET siguiente-folio`, buscador global |
+| 13 Dinero real | Abonos parciales con barra y badge, sin sobrepago; botón WhatsApp; Excel/PDF con cobrado/pendiente y gráficas; Facturado vs Cobrado en canvas | sobrepago 400, Parcial→Pagada | `GET /api/Facturas/{id}/abonos` |
+| 14 Respaldo auto | Job 2 AM (`RespaldoNocturnoService`), página /Respaldos solo Admin, retener 7, restaurar con doble confirmación RESTAURAR + auto-respaldo previo | .db válido, retención 7, path traversal | `GET/POST /api/Admin/respaldos` |
+| 15 Multi/escala | Tabla Empresas (seed FiscaBT), EmpresaId en clientes/facturas/gastos + selector, validación nombre/subtotal/pago, paginación 20/pág. con total y TotalMonto | paginación, validaciones, empresa | `GET /api/Clientes?page=2`, `GET /api/Facturas?page=1` |
+
+Resultado actual: **87 de 87 tests en verde** (`dotnet test FiscaBT.sln`).
+
+Variables nuevas en Azure App Settings: `SOLO_VER_PASSWORD` (password del usuario Solo Ver; sin valor default, solo se crea si existe). Todo lo demás sigue por entorno (`ConnectionString__FiscaDb`, `Jwt__Secret`, `ADMIN_PASSWORD`).
 
 ## Operación
 
