@@ -179,6 +179,8 @@ tr.faltante td { background: #FFF6E8; }
 .badge-faltante { background: #FFF6E8; color: #9A6206; border: 1px solid #F0D9A8; }
 .badge-conciliada { background: #EAF7F0; color: #14532D; border: 1px solid #BFE6CE; }
 .badge-neutro { background: #EEF2F7; color: #0F2040; border: 1px solid var(--line); }
+.progreso { height: 12px; border-radius: 999px; background: #EEF2F7; border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
+.progreso-barra { height: 100%; background: linear-gradient(90deg, #00C2A8, #0F2040); }
 #conciliacionBody td:nth-child(5), #ultimasConciliacionesBody td:nth-child(3) {
   font-weight: 800; font-size: 12px; letter-spacing: .03em; white-space: nowrap;
 }

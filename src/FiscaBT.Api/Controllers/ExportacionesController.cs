@@ -145,6 +145,8 @@ public class ExportacionesController : ControllerBase
         var ids = facturas.Select(f => f.Id).ToList();
         var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
         var clientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month);
+        var cobrado = (decimal)await _db.Abonos.Where(a => ids.Contains(a.FacturaId) && a.Fecha.Year == year && a.Fecha.Month == month).SumAsync(a => (double)a.Monto);
+        var facturado = facturas.Sum(f => f.Total);
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
             Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
@@ -162,7 +164,9 @@ public class ExportacionesController : ControllerBase
             ("Total comisiones", comisiones.Sum(c => c.MontoComision).ToString(CultureInfo.InvariantCulture)),
             ("Total neto", comisiones.Sum(c => c.NetoComercio).ToString(CultureInfo.InvariantCulture)),
             ("Cantidad de facturas", facturas.Count.ToString(CultureInfo.InvariantCulture)),
-            ("Cantidad de clientes nuevos", clientesNuevos.ToString(CultureInfo.InvariantCulture))
+            ("Cantidad de clientes nuevos", clientesNuevos.ToString(CultureInfo.InvariantCulture)),
+            ("Total cobrado", cobrado.ToString(CultureInfo.InvariantCulture)),
+            ("Total pendiente", (facturado - cobrado).ToString(CultureInfo.InvariantCulture))
         };
         return File(GenerarXlsxPares(pares, $"{year}-{month:00}"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"reporte-{year}-{month:00}.xlsx");
     }
@@ -209,6 +213,7 @@ public class ExportacionesController : ControllerBase
         var ids = facturas.Select(f => f.Id).ToList();
         var comisiones = await _db.Comisiones.Where(c => ids.Contains(c.FacturaId)).ToListAsync();
         var clientesNuevos = await _db.Clientes.CountAsync(c => c.CreadoEn.Year == year && c.CreadoEn.Month == month);
+        var cobrado = (decimal)await _db.Abonos.Where(a => ids.Contains(a.FacturaId) && a.Fecha.Year == year && a.Fecha.Month == month).SumAsync(a => (double)a.Monto);
         var empresa = await _db.Empresas.FirstOrDefaultAsync();
         var inv = CultureInfo.InvariantCulture;
         var lines = new[]
@@ -224,6 +229,8 @@ public class ExportacionesController : ControllerBase
             $"Total neto | {comisiones.Sum(c => c.NetoComercio).ToString(inv)}",
             $"Cantidad de facturas | {facturas.Count}",
             $"Cantidad de clientes nuevos | {clientesNuevos}",
+            $"Total cobrado | {cobrado.ToString(inv)}",
+            $"Total pendiente | {(facturas.Sum(f => f.Total) - cobrado).ToString(inv)}",
             $"Generado en FiscaBT - {DateTime.UtcNow:yyyy-MM-dd}"
         };
         return File(GenerarPdfSimple(lines), "application/pdf", $"reporte-{year}-{month:00}.pdf");

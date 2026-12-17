@@ -1,6 +1,12 @@
 namespace FiscaBT.Api.Servicios;
 
-public record MesGrafica(int Anio, int Mes, decimal Ingresos, decimal Comisiones, decimal Iva = 0m, decimal Neto = 0m);
+public record MesGrafica(int Anio, int Mes, decimal Ingresos, decimal Comisiones, decimal Iva = 0m, decimal Neto = 0m, decimal Cobrado = 0m);
+
+public static class DashboardCobroService
+{
+    public static Dictionary<(int Anio, int Mes), decimal> CobradoPorMes(IEnumerable<(DateTime Fecha, decimal Monto)> abonos)
+        => abonos.GroupBy(a => (a.Fecha.Year, a.Fecha.Month)).ToDictionary(g => g.Key, g => g.Sum(x => x.Monto));
+}
 public record GastoCategoria(string Categoria, decimal Total);
 
 public static class DashboardGraficasService

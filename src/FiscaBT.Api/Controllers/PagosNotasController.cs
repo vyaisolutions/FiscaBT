@@ -29,6 +29,8 @@ public class PagosNotasController : ControllerBase
         var f = await _db.Facturas.FindAsync(id);
         if (f == null) return NotFound();
         if (dto.Monto <= 0) return BadRequest("El monto debe ser mayor a 0");
+        var abonadoPrevio = (decimal)await _db.Abonos.Where(a => a.FacturaId == id).SumAsync(a => (double)a.Monto);
+        if (abonadoPrevio + dto.Monto > f.Total) return BadRequest("El pago supera el saldo pendiente");
         var abono = new Abono { FacturaId = id, Monto = dto.Monto, Fecha = dto.Fecha ?? DateTime.UtcNow, Metodo = string.IsNullOrWhiteSpace(dto.Metodo) ? "Efectivo" : dto.Metodo };
         _db.Abonos.Add(abono);
         if (dto.CuentaId.HasValue)

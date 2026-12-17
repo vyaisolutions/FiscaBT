@@ -80,10 +80,14 @@ public class ReportesController : ControllerBase
         var comisiones = await _db.Comisiones
             .Select(c => new ComisionDashboard(c.FacturaId, c.MontoComision, c.NetoComercio))
             .ToListAsync();
+        var abonos = await _db.Abonos.Select(a => new { a.Fecha, a.Monto }).ToListAsync();
+        var cobradoPorMes = FiscaBT.Api.Servicios.DashboardCobroService.CobradoPorMes(abonos.Select(a => (a.Fecha, a.Monto)));
         var ahora = (anio.HasValue && mes.HasValue)
             ? new DateTime(anio.Value, mes.Value, 1)
             : DateTime.UtcNow;
-        return Ok(DashboardGraficasService.Ultimos6Meses(facturas, comisiones, ahora));
+        var grafica = DashboardGraficasService.Ultimos6Meses(facturas, comisiones, ahora)
+            .Select(m => m with { Cobrado = cobradoPorMes.TryGetValue((m.Anio, m.Mes), out var c) ? c : 0m }).ToList();
+        return Ok(grafica);
     }
 
     [HttpGet("gastos-categoria")]

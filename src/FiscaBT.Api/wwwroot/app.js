@@ -313,9 +313,41 @@ function dibujarGraficaBarras(canvasId, datos, campoNombre, campoValor) {
   ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
 }
 
+function dibujarGraficaDoble(canvasId, datos) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const series = [["ingresos", "#0F2040", "Facturado"], ["cobrado", "#00C2A8", "Cobrado"]];
+  const max = Math.max(...datos.flatMap(d => series.map(([c]) => Number(d[c] || 0))), 1);
+  const base = h - 42, altoMax = h - 80;
+  const grupo = Math.floor((w - 40) / Math.max(datos.length, 1));
+  const anchoBarra = Math.max(6, Math.floor(grupo / 3));
+  ctx.font = "11px Inter, sans-serif";
+  series.forEach(([c, color, label], si) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(20 + si * 110, 8, 12, 12);
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(label, 36 + si * 110, 18);
+  });
+  datos.forEach((d, i) => {
+    series.forEach(([c, color], si) => {
+      const valor = Number(d[c] || 0);
+      const alto = Math.max(2, (valor / max) * altoMax);
+      ctx.fillStyle = color;
+      ctx.fillRect(20 + i * grupo + 6 + si * anchoBarra, base - alto, anchoBarra - 2, alto);
+    });
+    ctx.fillStyle = "#0F2040";
+    ctx.fillText(String(d.mes).padStart(2, "0") + "/" + d.anio, 20 + i * grupo + 6, h - 22);
+  });
+  ctx.strokeStyle = "#DFE6F2";
+  ctx.beginPath(); ctx.moveTo(16, base); ctx.lineTo(w - 10, base); ctx.stroke();
+}
 async function loadGraficas() {
   const datos = await api("/api/Reportes/graficas");
   dibujarGrafica("graficaIngresos", datos, "ingresos", "#0F2040");
+  dibujarGraficaDoble("graficaFacturadoCobrado", datos);
   dibujarGraficaGrupo("graficaIvaNeto", datos);
   const gastos = await api("/api/Reportes/gastos-categoria");
   dibujarGraficaBarras("graficaGastos", gastos, "categoria", "total");
@@ -594,7 +626,12 @@ async function loadCobro() {
   };
   const pendientes = d.pendientes || [];
   $("pendientesCards").innerHTML = [["Facturas pendientes de pago", pendientes.length], ["Por vencer en 7 días", (d.porVencer || []).length], ["Total pendiente por cobrar", money(d.totalPendientePorCobrar)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
-  $("pendientesBody").innerHTML = pendientes.map(x => { const [txt, clase] = estadoPend(x); return `<tr class="${clase}"><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td><td>${txt}</td></tr>`; }).join("") || `<tr><td colspan="5">Sin pendientes</td></tr>`;
+  $("pendientesBody").innerHTML = pendientes.map(x => { const [txt, clase] = estadoPend(x); return `<tr class="${clase}"><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td><td>${txt} <button type="button" onclick="copiarWhatsApp('${x.folio}', '${(x.cliente || "").replace(/'/g, "")}', ${x.total}, '${String(x.fechaVencimiento || "").slice(0, 10)}')">Copiar WhatsApp</button></td></tr>`; }).join("") || `<tr><td colspan="5">Sin pendientes</td></tr>`;
+  window.copiarWhatsApp = async (folio, cliente, monto, vence) => {
+    const texto = `Hola ${cliente}, tu factura ${folio} por $${monto} vence ${vence}, ¿me confirmas pago? - FiscaBT`;
+    try { await navigator.clipboard.writeText(texto); showMsg("Mensaje copiado"); }
+    catch { prompt("Copia el mensaje:", texto); }
+  };
   $("cobroCards").innerHTML = [["Total Pendiente por cobrar", money(d.totalPendientePorCobrar)], ["Total Cobrado", money(d.totalCobrado)]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   $("flujoCajaCards").innerHTML = [["Flujo de caja del mes: Cobrado - Pendiente", money(Number(d.totalCobrado) - Number(d.totalPendientePorCobrar))]].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
   const fila = x => `<tr><td>${x.folio}</td><td>${x.cliente}</td><td>${String(x.fechaVencimiento || "").slice(0, 10)}</td><td>${money(x.total)}</td></tr>`;
@@ -857,7 +894,7 @@ async function cargarAbonos(facturaId) {
     const notas = await api("/api/Facturas/" + facturaId + "/notas-credito");
     const f = await api("/api/Facturas/" + facturaId);
     const totalNotas = notas.reduce((s, n) => s + Number(n.monto), 0);
-    div.innerHTML = `<b>Abonos</b><br>Total: ${money(d.total)} · Abonado: ${money(d.abonado)} · Saldo pendiente: ${money(d.saldoPendiente)}<br>Descuento: ${f.descuentoPorcentaje || 0}% · Notas de Crédito: ${money(totalNotas)} · Total Final: ${money(Number(f.total) - totalNotas)}<br>${notas.map(n => `<div>Nota: ${money(n.monto)} - ${n.motivo}</div>`).join("")}${isOperador() ? "" : `<div class="row wrap"><input id="abonoMonto" type="number" step="0.01" placeholder="Monto"><input id="abonoFecha" type="date"><select id="abonoMetodo"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select><button type="button" onclick="registrarAbono(${facturaId})">Registrar Abono</button></div><div class="row wrap"><input id="notaMonto" type="number" step="0.01" placeholder="Nota monto"><input id="notaMotivo" placeholder="Motivo"><button type="button" onclick="crearNotaCredito(${facturaId})">Nota de Crédito</button></div>`}<div>${d.abonos.map(a => `<div>${String(a.fecha).slice(0, 10)} · ${money(a.monto)} · ${a.metodo}</div>`).join("")}</div>`;
+    div.innerHTML = `<b>Abonos</b><br>Total: ${money(d.total)} · Abonado: ${money(d.abonado)} · Saldo pendiente: ${money(d.saldoPendiente)}<br><div class="progreso"><div class="progreso-barra" style="width:${Math.min(100, Math.round(d.abonado / Math.max(d.total, 1) * 100))}%"></div></div>Descuento: ${f.descuentoPorcentaje || 0}% · Notas de Crédito: ${money(totalNotas)} · Total Final: ${money(Number(f.total) - totalNotas)}<br>${notas.map(n => `<div>Nota: ${money(n.monto)} - ${n.motivo}</div>`).join("")}${isOperador() ? "" : `<div class="row wrap"><input id="abonoMonto" type="number" step="0.01" placeholder="Monto"><input id="abonoFecha" type="date"><select id="abonoMetodo"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select><button type="button" onclick="registrarAbono(${facturaId})">Registrar Abono</button></div><div class="row wrap"><input id="notaMonto" type="number" step="0.01" placeholder="Nota monto"><input id="notaMotivo" placeholder="Motivo"><button type="button" onclick="crearNotaCredito(${facturaId})">Nota de Crédito</button></div>`}<div>${d.abonos.map(a => `<div>${String(a.fecha).slice(0, 10)} · ${money(a.monto)} · ${a.metodo}</div>`).join("")}</div>`;
   } catch (e) { showMsg(e.message); }
 }
 window.registrarAbono = async facturaId => {
