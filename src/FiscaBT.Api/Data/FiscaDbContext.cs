@@ -33,4 +33,5 @@ public class FiscaDbContext : DbContext
     public DbSet<Webhook> Webhooks => Set<Webhook>();
     public DbSet<RecordatorioEnviado> RecordatoriosEnviados => Set<RecordatorioEnviado>();
     public DbSet<ConfigValor> ConfigValores => Set<ConfigValor>();
+    public DbSet<MesCerrado> MesesCerrados => Set<MesCerrado>();
 }

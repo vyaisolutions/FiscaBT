@@ -43,6 +43,9 @@ public class ProveedoresGastosController : ControllerBase
         if (!await _db.Proveedores.AnyAsync(p => p.Id == g.ProveedorId)) return BadRequest("Falta seleccionar Proveedor");
         if (string.IsNullOrWhiteSpace(g.Concepto)) return BadRequest("Falta Concepto");
         if (g.Monto <= 0) return BadRequest("Falta Monto");
+        var categoria = FiscaBT.Api.Controllers.ContabilidadController.NormalizarCategoria(g.Categoria);
+        if (string.IsNullOrEmpty(categoria)) return BadRequest("Categoria invalida, usa: Renta, Luz, Internet, Gasolina, Material u Otros");
+        g.Categoria = categoria;
         if (string.IsNullOrWhiteSpace(g.Estado)) g.Estado = "Pendiente";
         _db.Gastos.Add(g); await _db.SaveChangesAsync(); return Ok(g);
     }

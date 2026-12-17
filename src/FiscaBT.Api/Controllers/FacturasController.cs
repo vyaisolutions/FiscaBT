@@ -144,6 +144,9 @@ public class FacturasController : ControllerBase
             return BadRequest("El ClienteId no existe");
         var existing = await _db.Facturas.FindAsync(id);
         if (existing == null) return NotFound();
+        if (await _db.MesesCerrados.AnyAsync(m => m.Anio == existing.Fecha.Year && m.Mes == existing.Fecha.Month)
+            || await _db.MesesCerrados.AnyAsync(m => m.Anio == factura.Fecha.Year && m.Mes == factura.Fecha.Month))
+            return BadRequest("Mes cerrado, no se puede editar");
         if (await _db.Facturas.AnyAsync(f => f.Id != id && f.ClienteId == factura.ClienteId && f.Folio == factura.Folio))
             return BadRequest("Ese folio ya existe para este cliente");
         existing.ClienteId = factura.ClienteId;
@@ -263,6 +266,8 @@ public class FacturasController : ControllerBase
     {
         var factura = await _db.Facturas.FindAsync(id);
         if (factura == null) return NotFound();
+        if (await _db.MesesCerrados.AnyAsync(m => m.Anio == factura.Fecha.Year && m.Mes == factura.Fecha.Month))
+            return BadRequest("Mes cerrado, no se puede borrar");
         _db.Facturas.Remove(factura);
         await _db.SaveChangesAsync();
         return NoContent();

@@ -6,7 +6,7 @@
 <title>FiscaBT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <main id="loginView" class="login-wrap">
@@ -106,6 +106,26 @@
       <span id="cfgMsg"></span>
     </div>
     <div id="cfgPassInfo" class="muted"></div>
+  </div>
+
+  <div id="contaPanel" class="card" hidden>
+    <h2>Contabilidad</h2>
+    <div class="row wrap">
+      <div class="mesanio" data-mesanio id="selectorConta">
+        <input id="contaMes" type="hidden">
+        <input id="contaAnio" type="hidden">
+        <button type="button" class="ma-btn ma-mes-btn">Mes: -</button>
+        <button type="button" class="ma-btn ma-anio-btn">Anio: -</button>
+        <div class="ma-pop ma-pop-mes" hidden></div>
+        <div class="ma-pop ma-pop-anio" hidden></div>
+      </div>
+      <button id="contaVerBtn" type="button">Ver</button>
+      <button id="contaExcelBtn" type="button">Exportar para contador</button>
+      <button id="contaCerrarBtn" type="button">Cerrar mes</button>
+      <button id="contaReabrirBtn" type="button">Reabrir mes</button>
+      <span id="contaMsg"></span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Valor</th></tr></thead><tbody id="contaBody"></tbody></table></div>
   </div>
 
   <div id="respaldosPanel" class="card" hidden>
@@ -335,7 +355,7 @@
 
   <section class="card" id="gastosPanel">
     <h2>Gastos</h2>
-    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><input id="gastoCategoria" placeholder="CategorÃ­a"><input id="gastoMetodo" placeholder="MÃ©todo de pago"><button id="gastoSubmitBtn" type="submit" class="primary">Registrar gasto</button></form>
+    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><select id="gastoCategoria"><option value="">Categoria</option><option>Renta</option><option>Luz</option><option>Internet</option><option>Gasolina</option><option>Material</option><option>Otros</option></select><input id="gastoMetodo" placeholder="MÃ©todo de pago"><button id="gastoSubmitBtn" type="submit" class="primary">Registrar gasto</button></form>
     <p id="gastoMsg" class="gasto-msg" hidden></p>
     <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="gastosBody"></tbody></table></div>
   </section>
@@ -378,10 +398,11 @@
     <button class="menu-btn extra" data-target="respaldosPanel">ðŸ’¾<span>Respaldos</span></button>
     <button class="menu-btn extra" id="menuProbarBtn">âœ…<span>Probar todo</span></button>
     <button class="menu-btn extra" data-target="configPanel" id="configMenuBtn" type="button">Config</button>
+    <button class="menu-btn extra" data-target="contaPanel" id="contaMenuBtn" type="button">Contabilidad</button>
     <button class="menu-btn" id="masMenuBtn" type="button">···<span>Mas</span></button>
   </nav>
   <button id="fabNueva" type="button" title="Nueva factura">+</button>
 </div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

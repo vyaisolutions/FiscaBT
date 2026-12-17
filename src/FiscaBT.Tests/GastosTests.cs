@@ -43,7 +43,7 @@ public class GastosTests : IDisposable
     public async Task CrearGasto_Valido_ApareceEnLista()
     {
         var c = new ProveedoresGastosController(_db);
-        var r = await c.CrearGasto(new Gasto { ProveedorId = _proveedorId, Concepto = "Prueba gasto", Monto = 1m, Categoria = "Servicios", MetodoPago = "Efectivo" });
+        var r = await c.CrearGasto(new Gasto { ProveedorId = _proveedorId, Concepto = "Prueba gasto", Monto = 1m, Categoria = "Material", MetodoPago = "Efectivo" });
         Assert.IsType<OkObjectResult>(r);
         var lista = await c.Gastos(null);
         var ok = Assert.IsType<OkObjectResult>(lista);

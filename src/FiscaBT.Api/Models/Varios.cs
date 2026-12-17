@@ -61,3 +61,12 @@ public class ConfigValor
     public string Clave { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;
 }
+
+public class MesCerrado
+{
+    public int Id { get; set; }
+    public int Anio { get; set; }
+    public int Mes { get; set; }
+    public string CerradoPor { get; set; } = string.Empty;
+    public DateTime Fecha { get; set; } = DateTime.UtcNow;
+}
