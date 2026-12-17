@@ -205,9 +205,24 @@ Resultado actual: **87 de 87 tests en verde** (`dotnet test FiscaBT.sln`).
 
 Variables nuevas en Azure App Settings: `SOLO_VER_PASSWORD` (password del usuario Solo Ver; sin valor default, solo se crea si existe). Todo lo demás sigue por entorno (`ConnectionString__FiscaDb`, `Jwt__Secret`, `ADMIN_PASSWORD`).
 
+## Estado actual — Fases 16-20
+
+| Fase | Contenido | Tests |
+|---|---|---|
+| 16 UX móvil | Menú inferior 5 iconos + Más, FAB "+", facturas en tarjeta en celular, botones 44px+ | HTML/CSS/JS contienen marcadores responsive |
+| 17 Notificaciones | Página /Configuración (SMTP por variables), recordatorio correo a 3 días sin duplicar, campana → urgentes, log en Auditoría | no duplica, no envía si Pagada, canal App sin SMTP |
+| 18 Contabilidad | Página /Contabilidad con mes/año, IVA cobrado/por cobrar, Excel 3 hojas, categorías fijas, cierre/reapertura de mes que bloquea edición | cierre bloquea PUT/DELETE, Excel 3 hojas, categoría inválida |
+| 19 Portal cliente | Link /c/[token] solo sus facturas, copiar/regenerar link, PDF por factura, 404 genérico | token A no ve B, token inválido 404 |
+| 20 Endurecimiento | Rate limit 100/min/IP en /api/* (429), headers de seguridad, rechazo de HTML, página /Estado del sistema | rate limit, Higiene, 400 con script |
+
+Resultado actual: **110 de 110 tests en verde** (`dotnet test FiscaBT.sln`).
+
+Variables nuevas en Azure App Settings (solo nombres, sin valores): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `WHATSAPP_NUMERO`.
+
 ## Operación
 
 - **Desplegar:** push a `main` -> GitHub Actions despliega Staging y Prod solos.
+- **Antes de deploy a Prod:** descargar respaldo (Admin > Dashboard > Descargar respaldo), el workflow no tiene credenciales para hacerlo solo, queda registrado aquí como paso manual obligatorio.
 - **ADMIN_PASSWORD:** solo vive en Azure App Settings (Portal > App Service > Configuration). Nunca en código ni commits.
 - **Respaldo Prod:** entrar como Admin > Dashboard > Descargar respaldo, verificar ~100+ KB.
 - **Limpieza test:** `/swagger` > `POST /api/Admin/limpiar-f004-f005` con sesión Admin (solo esos folios).
