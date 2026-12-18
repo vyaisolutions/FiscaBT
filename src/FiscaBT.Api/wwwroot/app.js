@@ -383,7 +383,20 @@ async function loadAlertas() {
   const data = await api("/api/Notificaciones/alertas");
   $("alertasCount").textContent = data.total;
   $("alertasLista").innerHTML = data.alertas.map(a => `<div>${a.mensaje}</div>`).join("") || "<div>Sin alertas</div>";
+  if (isAdmin()) {
+    try {
+      const pro = await api("/api/Alertas");
+      $("alertasPro").hidden = false;
+      $("alertasProLista").innerHTML = pro.alertas.map(a => `<div><b>[${a.tipo}]</b> ${a.mensaje}</div>`).join("") || "<div>Sin alertas avanzadas</div>";
+      $("topDeudoresLista").innerHTML = pro.topDeudores.map(d => `<div>${d.nombre}: ${money(d.total)}</div>`).join("") || "<div>Sin datos</div>";
+      $("topGastosLista").innerHTML = pro.topGastos.map(g => `<div>${g.nombre}: ${money(g.total)}</div>`).join("") || "<div>Sin datos</div>";
+    } catch { $("alertasPro").hidden = true; }
+  } else { $("alertasPro").hidden = true; }
 }
+$("exportarAlertasPdfBtn").addEventListener("click", async () => {
+  try { await descargarArchivo("/api/Alertas/pdf", "alertas.pdf"); }
+  catch (e) { showMsg(e.message); }
+});
 $("alertasBtn").addEventListener("click", async () => {
   const panel = $("alertasPanel");
   panel.hidden = !panel.hidden;

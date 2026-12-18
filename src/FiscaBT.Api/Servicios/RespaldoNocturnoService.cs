@@ -41,6 +41,18 @@ public class RespaldoNocturnoService : BackgroundService
                 var cs = db.Database.GetConnectionString()!;
                 await RespaldoService.CrearRespaldoAsync(cs, RespaldoService.Carpeta(_env.ContentRootPath));
                 _log.LogInformation("Respaldo nocturno generado");
+                var (alertas, _, _) = await AlertasService.GenerarAsync(db, DateTime.Today);
+                if (alertas.Count > 0)
+                {
+                    db.Notificaciones.Add(new FiscaBT.Api.Models.Notificacion
+                    {
+                        Tipo = "ALERTAS_NOCTURNAS",
+                        Mensaje = $"{alertas.Count} alertas generadas en revision nocturna",
+                        Fecha = DateTime.UtcNow
+                    });
+                    await db.SaveChangesAsync();
+                    _log.LogInformation("Alertas nocturnas: {N}", alertas.Count);
+                }
             }
             catch (Exception ex)
             {
