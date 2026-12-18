@@ -52,10 +52,10 @@ public class AntifraudeController : ControllerBase
         _db.Antifraude.Add(evaluacion);
         _db.Auditoria.Add(new Auditoria
         {
-            Quien = User.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "ANTIFRAUDE_EVALUAR",
             Detalle = $"Factura {factura.Id} Score {r.Score} {r.Decision}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = ahora
         });
         await _db.SaveChangesAsync();

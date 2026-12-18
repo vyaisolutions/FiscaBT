@@ -78,10 +78,10 @@ public class AdminController : ControllerBase
         u.SesionVersion++;
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
             Accion = "DESACTIVAR_OPERADOR",
             Detalle = u.Email,
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -198,10 +198,10 @@ public class AdminController : ControllerBase
         }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
             Accion = "BORRAR_DATOS_PRUEBA",
             Detalle = $"Clientes borrados: {clientes.Count}, Facturas borradas: {facturas.Count}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -230,10 +230,10 @@ public class AdminController : ControllerBase
         }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
             Accion = "LIMPIEZA_F004_F005",
             Detalle = $"Fac {facturas.Count} Cli {(clienteBorrado ? 1 : 0)}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -347,10 +347,10 @@ public class AdminController : ControllerBase
         var totalCreados = nProv + nCli + nFac + nGas + nPag;
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
             Accion = "SEED_PRUEBA",
             Detalle = $"Prov {nProv} Cli {nCli} Fac {nFac} Gas {nGas} Pag {nPag}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -402,10 +402,10 @@ public class AdminController : ControllerBase
     {
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin",
             Accion = accion,
             Detalle = detalle,
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? ""
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? ""
         });
     }
 

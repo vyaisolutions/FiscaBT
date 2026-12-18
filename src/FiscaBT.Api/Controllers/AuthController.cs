@@ -26,7 +26,7 @@ public class AuthController : ControllerBase
         _limiter = limiter;
     }
 
-    private string Ip => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+    private string Ip => HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida";
 
     private async Task Auditar(string quien, string accion, string detalle = "")
     {
@@ -112,7 +112,7 @@ public class AuthController : ControllerBase
         };
         _db.Usuarios.Add(usuario);
         await _db.SaveChangesAsync();
-        await Auditar(User.FindFirst(ClaimTypes.Email)?.Value ?? "admin", "CREAR_OPERADOR", dto.Email);
+        await Auditar(User?.FindFirst(ClaimTypes.Email)?.Value ?? "admin", "CREAR_OPERADOR", dto.Email);
         return Ok(new { usuario.Id, usuario.Email, usuario.Nombre, usuario.Rol });
     }
 
@@ -120,7 +120,7 @@ public class AuthController : ControllerBase
     [HttpPost("change-password")]
     public async Task<ActionResult> ChangePassword(ChangePasswordDto dto)
     {
-        var email = User.FindFirst(ClaimTypes.Email)?.Value;
+        var email = User?.FindFirst(ClaimTypes.Email)?.Value;
         var usuario = email == null ? null : await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
         if (usuario == null) return Unauthorized();
         if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, usuario.PasswordHash))
@@ -143,7 +143,7 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult> Me()
     {
-        var email = User.FindFirst(ClaimTypes.Email)?.Value;
+        var email = User?.FindFirst(ClaimTypes.Email)?.Value;
         var usuario = email == null ? null : await _db.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
         if (usuario == null) return Unauthorized();
         return Ok(new { usuario.Nombre, usuario.Email, usuario.Rol });
@@ -153,11 +153,11 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<ActionResult> Logout()
     {
-        var jti = User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
-        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido";
+        var jti = User?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+        var email = User?.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido";
         if (!string.IsNullOrEmpty(jti) && !await _db.TokensRevocados.AnyAsync(t => t.Jti == jti))
         {
-            var expUnix = User.FindFirst(JwtRegisteredClaimNames.Exp)?.Value;
+            var expUnix = User?.FindFirst(JwtRegisteredClaimNames.Exp)?.Value;
             var expira = expUnix != null && long.TryParse(expUnix, out var s)
                 ? DateTimeOffset.FromUnixTimeSeconds(s).UtcDateTime
                 : DateTime.UtcNow.AddHours(8);
@@ -183,7 +183,7 @@ public class AuthController : ControllerBase
         if (usuario == null) return NotFound("Usuario no encontrado");
         usuario.Rol = "Admin";
         await _db.SaveChangesAsync();
-        await Auditar(User.FindFirst(ClaimTypes.Email)?.Value ?? "bootstrap", "MAKE_ADMIN", dto.Email);
+        await Auditar(User?.FindFirst(ClaimTypes.Email)?.Value ?? "bootstrap", "MAKE_ADMIN", dto.Email);
         return Ok(new { usuario.Id, usuario.Email, usuario.Nombre, usuario.Rol });
     }
 
@@ -201,8 +201,8 @@ public class AuthController : ControllerBase
         }
         catch { return Unauthorized(); }
         var minutos = Math.Max(0, (int)Math.Ceiling((expira - DateTime.UtcNow).TotalMinutes));
-        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? "";
-        var rol = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+        var email = User?.FindFirst(ClaimTypes.Email)?.Value ?? "";
+        var rol = User?.FindFirst(ClaimTypes.Role)?.Value ?? "";
         return Ok(new { email, rol, expiraEnMinutos = minutos });
     }
 

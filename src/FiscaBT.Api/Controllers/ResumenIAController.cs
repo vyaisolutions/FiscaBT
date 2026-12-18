@@ -31,10 +31,10 @@ public class ResumenIAController : ControllerBase
         }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "RESUMEN_IA",
             Detalle = $"{datos.Anio}-{datos.Mes:D2}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();

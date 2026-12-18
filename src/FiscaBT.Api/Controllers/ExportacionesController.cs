@@ -58,10 +58,10 @@ public class ExportacionesController : ControllerBase
         var filas = await ObtenerFilas(buscar, desde, hasta, decision);
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "EXPORTAR_EXCEL",
             Detalle = $"Facturas exportadas: {filas.Count}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -93,10 +93,10 @@ public class ExportacionesController : ControllerBase
             .ToListAsync();
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "EXPORTAR_RESPALDO_COMPLETO",
             Detalle = "Excel 4 hojas",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -150,10 +150,10 @@ public class ExportacionesController : ControllerBase
         var facturado = facturas.Sum(f => f.Total);
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "EXPORTAR_REPORTE_MENSUAL",
             Detalle = $"Reporte {year}-{month:00}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();

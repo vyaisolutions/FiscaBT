@@ -24,8 +24,8 @@ public class ContabilidadController : ControllerBase
         return CategoriasGasto.FirstOrDefault(x => x.Equals(c, StringComparison.OrdinalIgnoreCase)) ?? "";
     }
 
-    private string Quien => User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido";
-    private string Ip => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+    private string Quien => User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido";
+    private string Ip => HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida";
 
     private void Auditar(string accion, string detalle)
     {

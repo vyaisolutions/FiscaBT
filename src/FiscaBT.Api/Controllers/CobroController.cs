@@ -31,10 +31,10 @@ public class CobroController : ControllerBase
         }
         _db.Auditoria.Add(new Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "LINK_COBRO",
             Detalle = $"Factura {f.Folio}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -83,7 +83,7 @@ public class CobroController : ControllerBase
             Quien = $"link:{token.Substring(0, Math.Min(8, token.Length))}",
             Accion = "PAGO_LINK",
             Detalle = $"Factura {f.Folio} monto {monto}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         _db.Notificaciones.Add(new Notificacion

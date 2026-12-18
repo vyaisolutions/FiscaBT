@@ -93,7 +93,7 @@ public class ExtrasController : ControllerBase
     [HttpPost("/api/Comentarios")]
     public async Task<ActionResult> CrearComentario(ComentarioDto dto)
     {
-        var c = new Comentario { EntidadTipo = dto.Tipo, EntidadId = dto.EntidadId, Texto = dto.Texto, Usuario = User.FindFirst(ClaimTypes.Email)?.Value ?? "usuario" };
+        var c = new Comentario { EntidadTipo = dto.Tipo, EntidadId = dto.EntidadId, Texto = dto.Texto, Usuario = User?.FindFirst(ClaimTypes.Email)?.Value ?? "usuario" };
         _db.Comentarios.Add(c); await _db.SaveChangesAsync(); return Ok(c);
     }
 

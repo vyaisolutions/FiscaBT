@@ -89,10 +89,10 @@ public class ClientesController : ControllerBase
         }
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "IMPORTAR_CLIENTES",
             Detalle = $"Importados {importados}, ya existían {ya}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
@@ -157,10 +157,10 @@ public class ClientesController : ControllerBase
         _db.Clientes.Add(cliente);
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "CREAR_CLIENTE",
             Detalle = $"Cliente {cliente.Nombre} {cliente.Rfc}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();

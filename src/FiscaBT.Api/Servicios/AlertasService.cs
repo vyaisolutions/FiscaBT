@@ -39,11 +39,11 @@ public static class AlertasService
             alertas.Add(new AlertaItem("SIN_ABONO", $"{sinAbono.Count} facturas sin abono en 15 dias por ${sinAbono.Sum(Saldo):F2}", sinAbono.Sum(Saldo)));
 
         var topDeudores = porCliente.Take(5).ToList();
-        var topGastos = (await db.Gastos.Where(g => g.Fecha >= inicioMes)
-                .GroupBy(g => g.Categoria ?? "Otros")
-                .Select(g => new { Cat = g.Key, Total = g.Sum(x => x.Monto) })
-                .OrderByDescending(x => x.Total).Take(5).ToListAsync())
-            .Select(x => new TopEntry(x.Cat, x.Total)).ToList();
+        var gastosMes = await db.Gastos.Where(g => g.Fecha >= inicioMes)
+            .Select(g => new { g.Categoria, g.Monto }).ToListAsync();
+        var topGastos = gastosMes.GroupBy(g => g.Categoria ?? "Otros")
+            .Select(g => new TopEntry(g.Key, g.Sum(x => x.Monto)))
+            .OrderByDescending(x => x.Total).Take(5).ToList();
         return (alertas, topDeudores, topGastos);
     }
 }

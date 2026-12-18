@@ -101,10 +101,10 @@ public class PortalController : ControllerBase
         cliente.PortalToken = GenerarToken();
         _db.Auditoria.Add(new FiscaBT.Api.Models.Auditoria
         {
-            Quien = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "REGENERAR_PORTAL",
             Detalle = $"Cliente {cliente.Nombre}",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();

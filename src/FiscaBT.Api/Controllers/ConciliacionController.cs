@@ -50,10 +50,10 @@ public class ConciliacionController : ControllerBase
         _db.Conciliacion.AddRange(entidades);
         _db.Auditoria.Add(new Auditoria
         {
-            Quien = User.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido",
+            Quien = User?.FindFirst(ClaimTypes.Email)?.Value ?? "desconocido",
             Accion = "CONCILIACION_SUBIR",
             Detalle = $"Archivo {archivo.FileName}: {resultados.Count} resultados, {resultados.Count(r => r.Estado == ConciliacionService.Conciliada)} conciliadas",
-            Ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            Ip = HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "desconocida",
             Cuando = ahora
         });
         await _db.SaveChangesAsync();
