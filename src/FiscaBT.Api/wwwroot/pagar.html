@@ -38,7 +38,8 @@ button { min-height: 48px; border-radius: 10px; font-weight: 700; cursor: pointe
         "<button class='sec' id='copiarBtn' type='button'>Copiar datos para transferencia</button>" +
         "<input id='montoInput' type='number' step='0.01' min='0.01' placeholder='Monto (vacio = saldo total)'>" +
         "<select id='metodoInput'><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>" +
-        "<button class='primary' id='pagarBtn' type='button'>Marcar como pagado</button><div id='msg'></div>";
+        "<button class='primary' id='pagarBtn' type='button'>Marcar como pagado</button>" +
+        (d.tarjetaDisponible ? "<button class='sec' id='tarjetaBtn' type='button'>Pagar con tarjeta (Prueba)</button>" : "") + "<div id='msg'></div>";
       document.getElementById("copiarBtn").onclick = function () {
         var txt = "Banco: " + (d.banco || "") + " CLABE: " + (d.clabe || "") + " Cuenta: " + (d.cuenta || "") + " Monto: $" + Number(d.saldo).toFixed(2) + " Factura " + d.folio;
         if (navigator.clipboard) navigator.clipboard.writeText(txt);
@@ -56,6 +57,22 @@ button { min-height: 48px; border-radius: 10px; font-weight: 700; cursor: pointe
           return r.json();
         }).then(function (res) {
           document.getElementById("msg").textContent = "Pago registrado por $" + Number(res.monto).toFixed(2) + ". Saldo restante: $" + Number(res.saldoRestante).toFixed(2);
+          ver();
+        }).catch(function (e) { document.getElementById("msg").textContent = e.message; });
+      };
+      var tb = document.getElementById("tarjetaBtn");
+      if (tb) tb.onclick = function () {
+        var m2 = document.getElementById("montoInput").value;
+        var body2 = {};
+        if (m2) body2.monto = Number(m2);
+        document.getElementById("msg").textContent = "Simulando pago con tarjeta...";
+        fetch("/api/Pagar/" + encodeURIComponent(token) + "/pagar-tarjeta", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body2)
+        }).then(function (r) {
+          if (!r.ok) throw new Error("No se pudo simular (revisa modo prueba y monto)");
+          return r.json();
+        }).then(function (res) {
+          document.getElementById("msg").textContent = "Pago simulado con tarjeta por $" + Number(res.monto).toFixed(2) + " (" + res.proveedor + "). Saldo restante: $" + Number(res.saldoRestante).toFixed(2);
           ver();
         }).catch(function (e) { document.getElementById("msg").textContent = e.message; });
       };

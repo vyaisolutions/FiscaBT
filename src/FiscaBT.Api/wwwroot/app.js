@@ -785,6 +785,7 @@ async function loadConfig() {
   $("cfgPassInfo").textContent = "Password SMTP por variable: " + (c.passConfigurado ? "configurado" : "NO configurado");
   if (c.logoUrl) { $("cfgLogoImg").src = c.logoUrl; $("cfgLogoImg").hidden = false; }
   if (c.firmaUrl) { $("cfgFirmaImg").src = c.firmaUrl; $("cfgFirmaImg").hidden = false; }
+  await loadConfigPagos();
 async function subirImagen(inputId, ruta) {
   const archivo = $(inputId).files[0];
   if (!archivo) { $("cfgImgMsg").textContent = "Elige un PNG primero"; return; }
@@ -807,6 +808,20 @@ $("cfgGuardarBtn").addEventListener("click", async () => {
     await api("/api/Admin/configuracion", { method: "POST", body: JSON.stringify({ smtpHost: $("cfgSmtpHost").value.trim(), smtpPort: $("cfgSmtpPort").value.trim(), smtpUser: $("cfgSmtpUser").value.trim(), whatsappNumero: $("cfgWhatsapp").value.trim() }) });
     $("cfgMsg").textContent = "Configuracion guardada";
   } catch (e) { $("cfgMsg").textContent = ""; showMsg(e.message); }
+});
+async function loadConfigPagos() {
+  try {
+    const p = await api("/api/Admin/configuracion/pagos");
+    $("cfgModoPago").value = p.modoPago || "manual";
+    $("cfgPagosInfo").textContent = "Stripe: " + (p.stripeConfigurado ? "configurado" : "NO") + " | Mercado Pago: " + (p.mercadoPagoConfigurado ? "configurado" : "NO") + " (keys solo por variables de entorno)";
+  } catch (e) { $("cfgPagosInfo").textContent = ""; }
+}
+$("cfgPagosBtn").addEventListener("click", async () => {
+  try {
+    $("cfgPagosMsg").textContent = "Guardando...";
+    const r = await api("/api/Admin/configuracion/pagos", { method: "POST", body: JSON.stringify({ modoPago: $("cfgModoPago").value }) });
+    $("cfgPagosMsg").textContent = "Pagos en modo " + r.modoPago;
+  } catch (e) { $("cfgPagosMsg").textContent = ""; showMsg(e.message); }
 });
 function contaQuery() {
   const p = new URLSearchParams({ anio: $("contaAnio").value || new Date().getFullYear(), mes: $("contaMes").value || (new Date().getMonth() + 1), empresaId: empresaActual() });

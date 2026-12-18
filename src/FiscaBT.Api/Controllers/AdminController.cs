@@ -537,6 +537,35 @@ public class AdminController : ControllerBase
 
     public record ConfigDto(string? SmtpHost, string? SmtpPort, string? SmtpUser, string? WhatsappNumero);
 
+    [HttpGet("configuracion/pagos")]
+    public async Task<IActionResult> ConfigPagos()
+    {
+        var cfg = ConfigOrEmpty();
+        var modoDb = await _db.ConfigValores.Where(c => c.Clave == "ModoPago").Select(c => c.Valor).FirstOrDefaultAsync();
+        var modo = (string.IsNullOrWhiteSpace(modoDb) ? null : modoDb) ?? cfg["MODO_PAGO"] ?? "manual";
+        return Ok(new
+        {
+            modoPago = modo.Trim().ToLowerInvariant(),
+            stripeConfigurado = !string.IsNullOrWhiteSpace(cfg["STRIPE_SECRET_KEY"]),
+            stripePublicConfigurado = !string.IsNullOrWhiteSpace(cfg["STRIPE_PUBLIC_KEY"]),
+            mercadoPagoConfigurado = !string.IsNullOrWhiteSpace(cfg["MERCADO_PAGO_TOKEN"])
+        });
+    }
+
+    [HttpPost("configuracion/pagos")]
+    public async Task<IActionResult> GuardarConfigPagos([FromBody] PagosDto datos)
+    {
+        var modo = (datos.ModoPago ?? "").Trim().ToLowerInvariant();
+        if (modo != "manual" && modo != "prueba")
+            return BadRequest("Modo invalido: usa manual o prueba (live deshabilitado)");
+        await GuardarValor("ModoPago", modo);
+        AuditarRespaldo("GUARDAR_PAGOS", "ModoPago=" + modo);
+        await _db.SaveChangesAsync();
+        return Ok(new { guardado = true, modoPago = modo });
+    }
+
+    public record PagosDto(string? ModoPago);
+
     [HttpGet("estado")]
     public async Task<IActionResult> Estado()
     {
