@@ -233,8 +233,30 @@ catch (Exception ex)
     app.Logger.LogWarning(ex, "No se pudo ejecutar el seed de usuario admin");
 }
 
+// UTF-8: declara charset en cada respuesta HTML (evita mojibake en PROD)
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var contentType = context.Response.ContentType;
+        if (contentType != null
+            && contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase)
+            && !contentType.Contains("charset", StringComparison.OrdinalIgnoreCase))
+            context.Response.ContentType = "text/html; charset=utf-8";
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            ctx.Context.Response.Headers.ContentType = "text/html; charset=utf-8";
+    }
+});
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
@@ -298,11 +320,11 @@ app.Use(async (context, next) =>
 var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0";
 app.MapGet("/health", () => Results.Json(new { status = "ok", version })).AllowAnonymous();
 app.MapGet("/c/{token}", (string token, IWebHostEnvironment env) =>
-    Results.File(Path.Combine(env.WebRootPath, "portal.html"), "text/html")).AllowAnonymous();
+    Results.File(Path.Combine(env.WebRootPath, "portal.html"), "text/html; charset=utf-8")).AllowAnonymous();
 app.MapGet("/pagar/{token}", (string token, IWebHostEnvironment env) =>
-    Results.File(Path.Combine(env.WebRootPath, "pagar.html"), "text/html")).AllowAnonymous();
+    Results.File(Path.Combine(env.WebRootPath, "pagar.html"), "text/html; charset=utf-8")).AllowAnonymous();
 app.MapGet("/verificar/{codigo}", (string codigo, IWebHostEnvironment env) =>
-    Results.File(Path.Combine(env.WebRootPath, "verificar.html"), "text/html")).AllowAnonymous();
+    Results.File(Path.Combine(env.WebRootPath, "verificar.html"), "text/html; charset=utf-8")).AllowAnonymous();
 
 app.MapControllers();
 

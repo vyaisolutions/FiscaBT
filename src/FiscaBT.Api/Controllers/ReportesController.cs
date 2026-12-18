@@ -70,7 +70,7 @@ public class ReportesController : ControllerBase
         return Ok(DashboardService.Calcular(facturas, comisiones, antifraude, anio, mes));
     }
 
-    // FIX 2 - Graficas ahora respetan el Mes/Año que eliges en el frontend
+    // FIX 2 - Graficas ahora respetan el Mes/AÃ±o que eliges en el frontend
     [HttpGet("graficas")]
     public async Task<ActionResult> Graficas(int? anio, int? mes)
     {
