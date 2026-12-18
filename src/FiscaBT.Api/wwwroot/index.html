@@ -115,7 +115,7 @@
   </div>
 
   <div id="configPanel" class="card" hidden>
-    <h2 data-i18n="configuracion">Configuracion</h2>
+    <h2 data-i18n="configuracion">Configuración</h2>
     <div class="row wrap">
       <input id="cfgSmtpHost" placeholder="SMTP host">
       <input id="cfgSmtpPort" placeholder="Puerto" value="587">
@@ -152,7 +152,7 @@
         <input id="contaMes" type="hidden">
         <input id="contaAnio" type="hidden">
         <button type="button" class="ma-btn ma-mes-btn">Mes: -</button>
-        <button type="button" class="ma-btn ma-anio-btn">Anio: -</button>
+        <button type="button" class="ma-btn ma-anio-btn">Año: - ▼</button>
         <div class="ma-pop ma-pop-mes" hidden></div>
         <div class="ma-pop ma-pop-anio" hidden></div>
       </div>
@@ -172,7 +172,7 @@
         <input id="resumenIAMes" type="hidden">
         <input id="resumenIAAnio" type="hidden">
         <button type="button" class="ma-btn ma-mes-btn">Mes: -</button>
-        <button type="button" class="ma-btn ma-anio-btn">Anio: -</button>
+        <button type="button" class="ma-btn ma-anio-btn">Año: - ▼</button>
         <div class="ma-pop ma-pop-mes" hidden></div>
         <div class="ma-pop ma-pop-anio" hidden></div>
       </div>
@@ -429,7 +429,7 @@
 
   <section class="card" id="gastosPanel">
     <h2>Gastos</h2>
-    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><select id="gastoCategoria"><option value="">Categoria</option><option>Renta</option><option>Luz</option><option>Internet</option><option>Gasolina</option><option>Material</option><option>Otros</option></select><input id="gastoMetodo" placeholder="Método de pago"><button id="gastoSubmitBtn" type="submit" class="primary">Registrar gasto</button></form>
+    <form id="gastoForm" class="row wrap"><select id="gastoProveedor"></select><input id="gastoConcepto" placeholder="Concepto" required><input id="gastoMonto" type="number" step="0.01" placeholder="Monto" required><select id="gastoCategoria"><option value="">Categoría</option><option>Renta</option><option>Luz</option><option>Internet</option><option>Gasolina</option><option>Material</option><option>Otros</option></select><input id="gastoMetodo" placeholder="Método de pago"><button id="gastoSubmitBtn" type="submit" class="primary">Registrar gasto</button></form>
     <p id="gastoMsg" class="gasto-msg" hidden></p>
     <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="gastosBody"></tbody></table></div>
   </section>

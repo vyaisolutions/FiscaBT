@@ -1,4 +1,4 @@
-const CACHE = "fiscabt-v1";
+const CACHE = "fiscabt-v2";
 const PRE = ["/", "/app.js", "/styles.css", "/manifest.json", "/icono.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRE)).then(() => self.skipWaiting()));
