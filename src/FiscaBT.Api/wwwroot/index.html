@@ -297,6 +297,9 @@
       <button id="clienteCancel" type="button" hidden>Cancelar</button>
       <input id="clienteTelefono" placeholder="TelÃ©fono">
       <input id="clienteNotas" placeholder="Notas">
+      <select id="clienteRegimen" title="Regimen fiscal"><option value="">Regimen fiscal</option><option value="601">601 General de ley</option><option value="612">612 PF actividad empresarial</option><option value="621">621 Incorporacion fiscal</option><option value="625">625 Arrendamiento</option><option value="626">626 RESICO</option></select>
+      <select id="clienteUsoCfdi" title="Uso CFDI"><option value="">Uso CFDI</option><option value="G01">G01 Adquisicion</option><option value="G03">G03 Gastos en general</option><option value="P01">P01 Por definir</option><option value="S01">S01 Sin efectos fiscales</option></select>
+      <input id="clienteCp" placeholder="Codigo postal" maxlength="5">
     </form>
     <p id="clienteMsg" class="gasto-msg" hidden></p>
     <div class="row wrap">
@@ -327,6 +330,8 @@
       <input id="facturaSubtotal" type="number" step="0.01" min="0.01" placeholder="Subtotal" required>
       <span id="facturaCalc" class="muted">IVA: $0.00 Â· Total: $0.00</span>
       <input id="facturaVencimiento" type="date" title="Fecha de vencimiento">
+      <select id="facturaMetodoPago" title="Método de pago"><option value="PUE">PUE pago único</option><option value="PPD">PPD parcialidades</option></select>
+      <select id="facturaFormaPago" title="Forma de pago"><option value="03">03 Transferencia</option><option value="01">01 Efectivo</option><option value="04">04 Tarjeta</option></select>
       <select id="facturaEstadoCobro"><option value="Pendiente">Pendiente</option><option value="Pagada">Pagada</option><option value="Parcial">Parcial</option></select>
       <input id="facturaNotas" placeholder="Notas">
       <button id="facturaSubmitBtn" type="submit" class="primary">Crear factura</button>
@@ -353,6 +358,7 @@
     <div class="table-wrap"><table><thead><tr><th>Id</th><th>Folio</th><th>Cliente</th><th>Subtotal</th><th>IVA</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="facturasBody"></tbody></table></div>
     <pre id="facturaDetalle" class="detalle" hidden></pre>
     <button id="descargarPdfBtn" type="button" hidden>Descargar PDF</button>
+    <button id="descargarXmlBtn" type="button" hidden>XML para contador</button>
     <button id="marcarPagadaBtn" type="button" hidden>Marcar como Pagada</button>
     <button id="linkCobroBtn" type="button" hidden>Generar link de cobro</button>
     <span id="linkCobroMsg" class="muted"></span>

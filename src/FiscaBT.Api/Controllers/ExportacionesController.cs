@@ -293,6 +293,38 @@ public class ExportacionesController : ControllerBase
         return File(bytes, "application/pdf", $"factura-{fila.Folio}.pdf");
     }
 
+    [HttpGet("factura/{id}/xml-contador")]
+    public async Task<IActionResult> FacturaXmlContador(int id)
+    {
+        var f = await _db.Facturas.Include(x => x.Cliente).FirstOrDefaultAsync(x => x.Id == id);
+        if (f == null) return NotFound();
+        var emp = await _db.Empresas.FirstOrDefaultAsync();
+        var xml = GenerarXmlContador(f, f.Cliente, emp);
+        return File(Encoding.UTF8.GetBytes(xml), "application/xml", $"factura-{f.Folio}-contador.xml");
+    }
+
+    private static string GenerarXmlContador(FiscaBT.Api.Models.Factura f, FiscaBT.Api.Models.Cliente? c, FiscaBT.Api.Models.Empresa? e)
+    {
+        static string X(string? s) => System.Security.SecurityElement.Escape(s ?? "") ?? "";
+        static string N(decimal d) => d.ToString("F2", CultureInfo.InvariantCulture);
+        var fecha = f.Fecha.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+        var sb = new StringBuilder();
+        sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        sb.Append("<cfdi:Comprobante xmlns:cfdi=\"http://www.sat.gob.mx/cfd/4\" Version=\"4.0\" ");
+        sb.Append($"Folio=\"{X(f.Folio)}\" Fecha=\"{fecha}\" FormaPago=\"{X(f.FormaPago)}\" MetodoPago=\"{X(f.MetodoPago)}\" ");
+        sb.Append($"Moneda=\"MXN\" SubTotal=\"{N(f.Subtotal)}\" Total=\"{N(f.Total)}\" TipoDeComprobante=\"I\" Exportacion=\"01\">");
+        sb.Append($"<cfdi:Emisor Rfc=\"{X(e?.Rfc)}\" Nombre=\"{X(e?.Nombre)}\" RegimenFiscal=\"601\"/>");
+        sb.Append($"<cfdi:Receptor Rfc=\"{X(c?.Rfc)}\" Nombre=\"{X(c?.Nombre)}\" DomicilioFiscal=\"{X(c?.CodigoPostal)}\" RegimenFiscalReceptor=\"{X(c?.RegimenFiscal)}\" UsoCFDI=\"{X(string.IsNullOrWhiteSpace(f.UsoCFDI) ? c?.UsoCFDI : f.UsoCFDI)}\"/>");
+        sb.Append("<cfdi:Conceptos><cfdi:Concepto ClaveProdServ=\"84111506\" Cantidad=\"1\" ClaveUnidad=\"E48\" ");
+        sb.Append($"Descripcion=\"{X(string.IsNullOrWhiteSpace(f.Descripcion) ? ("Factura " + f.Folio) : f.Descripcion)}\" ValorUnitario=\"{N(f.Subtotal)}\" Importe=\"{N(f.Subtotal)}\">");
+        sb.Append($"<cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base=\"{N(f.Subtotal)}\" Impuesto=\"002\" TipoFactor=\"Tasa\" TasaOCuota=\"0.160000\" Importe=\"{N(f.Iva)}\"/></cfdi:Traslados></cfdi:Impuestos>");
+        sb.Append("</cfdi:Concepto></cfdi:Conceptos>");
+        sb.Append($"<cfdi:Impuestos TotalImpuestosTrasladados=\"{N(f.Iva)}\"><cfdi:Traslados><cfdi:Traslado Base=\"{N(f.Subtotal)}\" Impuesto=\"002\" TipoFactor=\"Tasa\" TasaOCuota=\"0.160000\" Importe=\"{N(f.Iva)}\"/></cfdi:Traslados></cfdi:Impuestos>");
+        sb.Append("<cfdi:Addenda><Leyenda>NO TIMBRADO - SOLO PARA CONTADOR</Leyenda></cfdi:Addenda>");
+        sb.Append("</cfdi:Comprobante>");
+        return sb.ToString();
+    }
+
     private static byte[] GenerarXlsx(IReadOnlyList<FilaExport> filas)
     {
         var encabezados = new[] { "Folio", "Fecha", "Cliente", "RFC", "Subtotal", "IVA", "Total", "MDR", "IVA comision", "Neto", "Score Antifraude", "Decision" };

@@ -100,6 +100,12 @@ public class FacturasController : ControllerBase
             return BadRequest("Ese folio ya existe para este cliente");
         if (FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Notas) || FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Descripcion))
             return BadRequest("No se permite HTML en notas ni descripcion");
+        if (ValidarFiscales(factura) is string errorFiscal) return BadRequest(errorFiscal);
+        if (string.IsNullOrWhiteSpace(factura.UsoCFDI))
+        {
+            var cliUso = await _db.Clientes.Where(c => c.Id == factura.ClienteId).Select(c => c.UsoCFDI).FirstOrDefaultAsync();
+            factura.UsoCFDI = string.IsNullOrWhiteSpace(cliUso) ? "G03" : cliUso.Trim().ToUpperInvariant();
+        }
         if (string.IsNullOrWhiteSpace(factura.EstadoCobro)) factura.EstadoCobro = "Pendiente";
         var desc = Math.Clamp(factura.DescuentoPorcentaje, 0m, 100m);
         var baseDesc = Math.Round(factura.Subtotal * (1m - desc / 100m), 2, MidpointRounding.AwayFromZero);
@@ -153,7 +159,11 @@ public class FacturasController : ControllerBase
             return BadRequest("Ese folio ya existe para este cliente");
         if (FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Notas) || FiscaBT.Api.Servicios.Higiene.TieneHtml(factura.Descripcion))
             return BadRequest("No se permite HTML en notas ni descripcion");
+        if (ValidarFiscales(factura) is string errorFiscalPut) return BadRequest(errorFiscalPut);
         existing.ClienteId = factura.ClienteId;
+        existing.MetodoPago = factura.MetodoPago;
+        existing.FormaPago = factura.FormaPago;
+        existing.UsoCFDI = string.IsNullOrWhiteSpace(factura.UsoCFDI) ? existing.UsoCFDI : factura.UsoCFDI.Trim().ToUpperInvariant();
         existing.FechaVencimiento = factura.FechaVencimiento;
         existing.EstadoCobro = string.IsNullOrWhiteSpace(factura.EstadoCobro) ? existing.EstadoCobro : factura.EstadoCobro;
         existing.FechaPago = factura.FechaPago;
@@ -181,6 +191,22 @@ public class FacturasController : ControllerBase
         });
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    private static string? ValidarFiscales(FiscaBT.Api.Models.Factura factura)
+    {
+        factura.MetodoPago = (factura.MetodoPago ?? "").Trim().ToUpperInvariant();
+        if (factura.MetodoPago == "") factura.MetodoPago = "PUE";
+        if (!FiscaBT.Api.Servicios.FiscalesCatalogos.MetodosPago.Contains(factura.MetodoPago))
+            return "Metodo de pago invalido: usa PUE o PPD";
+        factura.FormaPago = (factura.FormaPago ?? "").Trim();
+        if (factura.FormaPago == "") factura.FormaPago = "03";
+        if (!FiscaBT.Api.Servicios.FiscalesCatalogos.FormasPago.Contains(factura.FormaPago))
+            return "Forma de pago invalida: usa 01, 03 o 04";
+        factura.UsoCFDI = (factura.UsoCFDI ?? "").Trim().ToUpperInvariant();
+        if (factura.UsoCFDI != "" && !FiscaBT.Api.Servicios.FiscalesCatalogos.UsosCFDI.Contains(factura.UsoCFDI))
+            return "Uso CFDI invalido";
+        return null;
     }
 
     [HttpGet("siguiente-folio")]

@@ -495,6 +495,7 @@ window.editarCliente = id => {
   if (!c) return;
   $("clienteId").value = c.id; $("clienteNombre").value = c.nombre; $("clienteRfc").value = c.rfc; $("clienteEmail").value = c.email;
   $("clienteTelefono").value = c.telefono || ""; $("clienteNotas").value = c.notas || "";
+  $("clienteRegimen").value = c.regimenFiscal || ""; $("clienteUsoCfdi").value = c.usoCFDI || ""; $("clienteCp").value = c.codigoPostal || "";
   $("clienteCancel").hidden = false;
 };
 $("clienteCancel").addEventListener("click", () => { $("clienteForm").reset(); $("clienteId").value = ""; $("clienteCancel").hidden = true; });
@@ -505,7 +506,7 @@ $("clienteForm").addEventListener("submit", async e => {
   const rfcLen = $("clienteRfc").value.trim().length;
   if (rfcLen < 12 || rfcLen > 13) { msgLocal("clienteMsg", "RFC debe tener 12-13 caracteres", false); return; }
   if (!emailValido($("clienteEmail").value)) { msgLocal("clienteMsg", "Email no válido", false); return; }
-  const body = { nombre: $("clienteNombre").value.trim(), rfc: $("clienteRfc").value.trim(), email: $("clienteEmail").value.trim(), telefono: $("clienteTelefono").value, notas: $("clienteNotas").value, empresaId: empresaActual() };
+  const body = { nombre: $("clienteNombre").value.trim(), rfc: $("clienteRfc").value.trim(), email: $("clienteEmail").value.trim(), telefono: $("clienteTelefono").value, notas: $("clienteNotas").value, regimenFiscal: $("clienteRegimen").value, usoCFDI: $("clienteUsoCfdi").value, codigoPostal: $("clienteCp").value.trim(), empresaId: empresaActual() };
   const restaurar = botonGuardando(btn);
   try {
     if ($("clienteId").value) await api("/api/Clientes/" + $("clienteId").value, { method: "PUT", body: JSON.stringify({ id: Number($("clienteId").value), ...body }) });
@@ -992,6 +993,12 @@ $("descargarPdfBtn").addEventListener("click", async () => {
   try { await descargarArchivo("/api/Exportaciones/factura/" + id + "/pdf", "factura.pdf"); }
   catch (e) { showMsg(e.message); }
 });
+$("descargarXmlBtn").addEventListener("click", async () => {
+  const id = $("descargarXmlBtn").dataset.facturaId;
+  if (!id) return;
+  try { await descargarArchivo("/api/Exportaciones/factura/" + id + "/xml-contador", "factura-contador.xml"); }
+  catch (e) { showMsg(e.message); }
+});
 function calcFactura() { const s = Number($("facturaSubtotal").value || 0); $("facturaCalc").textContent = `IVA: ${money(s * 0.16)} · Total: ${money(s * 1.16)}`; }
 $("facturaSubtotal").addEventListener("input", calcFactura);
 async function sugerirFolioSiVacio() {
@@ -1016,7 +1023,7 @@ $("facturaForm").addEventListener("submit", async e => {
   if (!$("facturaFolio").value.trim()) { msgLocal("facturaMsg", "Falta Folio", false); return; }
   if (!Number($("facturaSubtotal").value)) { msgLocal("facturaMsg", "Falta Subtotal mayor a 0", false); return; }
   const restaurar = botonGuardando(btn);
-  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value), fechaVencimiento: $("facturaVencimiento").value || null, estadoCobro: $("facturaEstadoCobro").value, notas: $("facturaNotas").value, descripcion: $("facturaDescripcion").value, conceptoId: $("facturaConcepto").value ? Number($("facturaConcepto").value) : null, descuentoPorcentaje: Number($("facturaDescuento").value || 0), esRecurrente: $("facturaRecurrente").checked, frecuencia: $("facturaRecurrente").checked ? "Mensual" : "", empresaId: empresaActual() }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes(), loadCobro()]); msgLocal("facturaMsg", "Factura creada", true); }
+  try { await api("/api/Facturas", { method: "POST", body: JSON.stringify({ clienteId: Number($("facturaCliente").value), folio: $("facturaFolio").value, subtotal: Number($("facturaSubtotal").value), fechaVencimiento: $("facturaVencimiento").value || null, estadoCobro: $("facturaEstadoCobro").value, notas: $("facturaNotas").value, descripcion: $("facturaDescripcion").value, conceptoId: $("facturaConcepto").value ? Number($("facturaConcepto").value) : null, descuentoPorcentaje: Number($("facturaDescuento").value || 0), metodoPago: $("facturaMetodoPago").value, formaPago: $("facturaFormaPago").value, esRecurrente: $("facturaRecurrente").checked, frecuencia: $("facturaRecurrente").checked ? "Mensual" : "", empresaId: empresaActual() }) }); $("facturaForm").reset(); calcFactura(); await Promise.all([loadFacturas(), loadReportes(), loadCobro()]); msgLocal("facturaMsg", "Factura creada", true); }
   catch (err) { msgLocal("facturaMsg", err.message || "No se pudo crear la factura", false); }
   finally { restaurar(); }
 });
@@ -1049,6 +1056,8 @@ window.verFactura = async id => {
     $("facturaDetalle").textContent = JSON.stringify(f, null, 2);
     $("descargarPdfBtn").hidden = false;
     $("descargarPdfBtn").dataset.facturaId = id;
+    $("descargarXmlBtn").hidden = false;
+    $("descargarXmlBtn").dataset.facturaId = id;
     $("linkCobroBtn").hidden = isSoloVer();
     $("linkCobroBtn").dataset.facturaId = id;
     $("linkCobroMsg").textContent = "";

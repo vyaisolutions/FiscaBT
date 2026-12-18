@@ -138,6 +138,12 @@ public class ClientesController : ControllerBase
         if (FiscaBT.Api.Servicios.Higiene.TieneHtml(c.Nombre) || FiscaBT.Api.Servicios.Higiene.TieneHtml(c.Notas)) return "No se permite HTML en nombre ni notas";
         var rfc = (c.Rfc ?? "").Trim();
         if (rfc.Length != 12 && rfc.Length != 13) return "El RFC debe tener 12 o 13 caracteres";
+        var regimen = (c.RegimenFiscal ?? "").Trim();
+        if (regimen != "" && (regimen.Length != 3 || !regimen.All(char.IsDigit))) return "Regimen fiscal invalido (3 digitos SAT)";
+        var uso = (c.UsoCFDI ?? "").Trim().ToUpperInvariant();
+        if (uso != "" && !FiscaBT.Api.Servicios.FiscalesCatalogos.UsosCFDI.Contains(uso)) return "Uso CFDI invalido";
+        var cp = (c.CodigoPostal ?? "").Trim();
+        if (cp != "" && (cp.Length != 5 || !cp.All(char.IsDigit))) return "Codigo postal invalido (5 digitos)";
         try { _ = new System.Net.Mail.MailAddress(c.Email ?? ""); }
         catch { return "El email no tiene formato válido"; }
         if (string.IsNullOrWhiteSpace(c.Email) || !c.Email.Contains("@")) return "El email no tiene formato válido";
@@ -173,6 +179,9 @@ public class ClientesController : ControllerBase
         existing.Email = cliente.Email;
         existing.Telefono = cliente.Telefono;
         existing.Notas = cliente.Notas;
+        existing.RegimenFiscal = cliente.RegimenFiscal ?? "";
+        existing.UsoCFDI = (cliente.UsoCFDI ?? "").Trim().ToUpperInvariant();
+        existing.CodigoPostal = cliente.CodigoPostal ?? "";
         await _db.SaveChangesAsync();
         return NoContent();
     }

@@ -29,4 +29,7 @@ public class Factura
     public string Frecuencia { get; set; } = string.Empty;
     public int EmpresaId { get; set; } = 1;
     public string FolioFiscal { get; set; } = string.Empty;
+    public string MetodoPago { get; set; } = "PUE";
+    public string FormaPago { get; set; } = "03";
+    public string UsoCFDI { get; set; } = string.Empty;
 }

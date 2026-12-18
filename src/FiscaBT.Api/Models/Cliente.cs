@@ -11,4 +11,7 @@ public class Cliente
     public int EmpresaId { get; set; } = 1;
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
     public string? PortalToken { get; set; }
+    public string RegimenFiscal { get; set; } = string.Empty;
+    public string UsoCFDI { get; set; } = string.Empty;
+    public string CodigoPostal { get; set; } = string.Empty;
 }
