@@ -233,6 +233,20 @@ Resultado actual: **142 de 142 tests en verde** (`dotnet test FiscaBT.sln`).
 
 Variables nuevas en Azure App Settings (solo nombres, sin valores): `CUENTA_CLABE`, `CUENTA_NUMERO`, `BANCO_NOMBRE` (datos de transferencia del link de cobro).
 
+## Estado actual — Fases 26-30
+
+| Fase | Contenido |
+|---|---|
+| 26 Pagos prueba | `POST /api/Pagar/[token]/pagar-tarjeta` solo en `MODO_PAGO=prueba`, crea abono "Tarjeta (prueba)", live bloqueado, auditoría `PAGO_TARJETA_SIMULADO`. Sin keys no rompe. Nunca cobra real |
+| 27 SAT sin timbrar | Cliente: régimen fiscal, uso CFDI, código postal validados. Factura: PUE/PPD, forma 01/03/04, uso heredado. `GET /api/Exportaciones/factura/[id]/xml-contador` CFDI 4.0 con leyenda NO TIMBRADO |
+| 28 Idioma y moneda | Selector ES/EN + MXN/USD en header, preferencia guardada, menú y paneles traducidos, símbolo y formato de fecha por idioma. Solo muestra, no convierte |
+| 29 Alertas avanzadas | Solo Admin: vencidas >30 días, deudores >$10k, gastos +50%, sin abono 15 días. Top 5 deudores + Top 5 gastos. Job 2 AM genera resumen, Exportar Alertas PDF |
+| 30 Cierre final | Sin console.logs ni TODOs. [MANUAL_USUARIO.md](MANUAL_USUARIO.md), [MANUAL_CONTADOR.md](MANUAL_CONTADOR.md), página /ayuda.html con buscador, /Estado con versión, commit, totales y botón Verificar todo |
+
+Resultado actual: **166 casos** (138 Fact + 6 Theory con 28 InlineData), compilan con 0 errores; CI corre `dotnet test` en cada push a `main`.
+
+Variables nuevas en Azure App Settings (solo nombres, sin valores): `STRIPE_PUBLIC_KEY`, `STRIPE_SECRET_KEY`, `MERCADO_PAGO_TOKEN`, `MODO_PAGO` (prueba por default; live siempre bloqueado).
+
 ## Arquitectura final
 
 - API ASP.NET Core (.NET 8) + EF Core + SQLite (un archivo .db por slot). Sin SQL Server en Azure.

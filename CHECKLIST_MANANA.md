@@ -84,3 +84,19 @@ En Prod NO probar nada de esto todavía. Prod sigue limpio hasta que se autorice
 5. Fase 20: abre Estado del sistema: versión, salud, facturas, último respaldo, último deploy.
 
 En Prod NO probar nada de esto todavía. Prod sigue limpio hasta que se autorice.
+
+## Noche 2026-12-17/18: verificación + Fases 26-30 (commits locales, push PENDIENTE)
+
+Verificado sin tocar Prod: build Release 0 errores 0 warnings (2 veces). Staging: /health 200, /manifest.json 200, /sw.js 200, /pagar/token-malo 200 shell con "No encontrado" (el API da 404), /verificar/folio-malo 200 shell con error. Actions: Staging run 15 y Prod run 10 en success sobre b945ce0. Seguridad: sin passwords/CLABE/SMTP/tokens en codigo; ADMIN_PASSWORD solo de entorno. ResumenIA sin division por cero (guardas en factAnt/antCat/facMes). Roles: Configuracion y Equipo solo Admin (Cobranza no entra).
+
+PENDIENTE ambiental (no es codigo): `dotnet test` local bloqueado por el sandbox (VSTest necesita socket) y `git push` bloqueado por el proxy. CI correra los 166 casos al hacer push. Nada se borro, limpieza NO ejecutada.
+
+## Probar Fases 26-30 en Staging en la mañana (sin tocar Prod)
+
+1. Fase 26: en Configuración > Pagos cambia a Prueba y guarda. Genera un link de cobro, ábrelo y pica "Pagar con tarjeta (Prueba)": crea abono "Tarjeta (prueba)" y auditoría PAGO_TARJETA_SIMULADO. Sin keys el botón no sale y el API responde 400.
+2. Fase 27: crea un cliente con RFC 12-13, régimen 612, uso G03 y CP 64000 (RFC corto o CP de 4: 400). Crea factura PUE/03: hereda G03. En el detalle pica XML para contador: trae folio, total y NO TIMBRADO.
+3. Fase 28: en el header cambia a English/USD: menú y paneles en inglés, montos con US$. Vuelve a Español/MXN. Solo etiquetas, no convierte.
+4. Fase 29: como Admin abre Alertas: ve top deudores, top gastos y Exportar Alertas PDF. Con 0 datos no rompe.
+5. Fase 30: abre /ayuda.html, busca "respaldo" y filtra. En Estado pica Verificar todo: muestra health, estado y alertas. Lee MANUAL_USUARIO.md y MANUAL_CONTADOR.md.
+
+En Prod NO probar nada de esto todavía. Prod sigue limpio hasta que se autorice.
