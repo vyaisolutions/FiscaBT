@@ -868,9 +868,19 @@ async function loadContabilidad() {
 }
 async function loadEstado() {
   const r = await api("/api/Admin/estado");
-  const filas = [["Version", r.version], ["Salud", r.salud], ["Facturas", r.facturas], ["Ultimo respaldo", r.ultimoRespaldo || "ninguno"], ["Peso respaldo", r.pesoRespaldoBytes], ["Ultimo deploy", String(r.ultimoDeploy).slice(0, 19).replace("T", " ")], ["Tests", r.tests]];
+  const filas = [["Version", r.version], ["Commit", r.commit], ["Salud", r.salud], ["Facturas", r.facturas], ["Clientes", r.clientes], ["Usuarios", r.usuarios], ["Ultimo respaldo", r.ultimoRespaldo || "ninguno"], ["Peso respaldo", r.pesoRespaldoBytes], ["Ultimo deploy", String(r.ultimoDeploy).slice(0, 19).replace("T", " ")], ["Tests", r.tests]];
   $("estadoBody").innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
 }
+$("estadoTodoBtn").addEventListener("click", async () => {
+  const lineas = [];
+  try { const h = await api("/health"); lineas.push("Health: " + (h.status || "ok")); }
+  catch (e) { lineas.push("Health: FALLO " + e.message); }
+  try { const r = await api("/api/Admin/estado"); lineas.push("Estado: salud " + r.salud + ", facturas " + r.facturas + ", clientes " + r.clientes); }
+  catch (e) { lineas.push("Estado: FALLO " + e.message); }
+  try { const a = await api("/api/Alertas"); lineas.push("Alertas: " + a.total + " activas"); }
+  catch (e) { lineas.push("Alertas: FALLO " + e.message); }
+  showMsg(lineas.join(" | "));
+});
 $("estadoVerBtn").addEventListener("click", () => loadEstado().catch(e => showMsg(e.message)));
 let resumenIAId = null;
 async function loadResumenIA() {

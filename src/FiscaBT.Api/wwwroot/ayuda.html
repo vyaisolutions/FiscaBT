@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayuda - FiscaBT</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #F4F6FA; color: #0F2040; margin: 0; padding: 16px; }
+.card { background: #fff; border-radius: 12px; padding: 18px; max-width: 720px; margin: 0 auto; box-shadow: 0 4px 16px rgba(15,32,64,.08); }
+input { min-height: 44px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; box-sizing: border-box; margin: 6px 0; }
+h3 { margin-bottom: 4px; }
+.seccion { border-top: 1px solid #e2e8f0; padding: 8px 0; }
+a { color: #0F2040; }
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Ayuda FiscaBT</h2>
+<input id="buscar" placeholder="Buscar ayuda (ej: factura, respaldo, link)">
+<div id="lista">
+<div class="seccion"><h3>Entrar</h3><p>Abre la app, escribe tu email y password, pica Entrar. Si olvidas tu password pide a un Admin que te ayude desde Equipo.</p></div>
+<div class="seccion"><h3>Clientes</h3><p>En Clientes pica Guardar cliente con Nombre, RFC de 12 o 13 caracteres y Email valido. Puedes agregar regimen fiscal, uso CFDI y codigo postal para el XML del contador.</p></div>
+<div class="seccion"><h3>Facturas</h3><p>En Facturas elige cliente y subtotal mayor a 0; el IVA se calcula solo. Elige metodo PUE o PPD y forma 01, 03 o 04. El folio se sugiere solo.</p></div>
+<div class="seccion"><h3>Cobrar con link</h3><p>En el detalle de la factura pica Generar link de cobro y manda el link al cliente. El puede pagar por transferencia o marcar pagado; si hay tarjeta configurada en modo prueba, puede simular el pago.</p></div>
+<div class="seccion"><h3>PDF y XML para contador</h3><p>En el detalle de la factura pica Descargar PDF para el comprobante con sello, o XML para contador para el archivo CFDI 4.0 (dice NO TIMBRADO).</p></div>
+<div class="seccion"><h3>Reportes</h3><p>En Reportes elige mes y anio para ver facturado, IVA, comisiones y neto. Exporta a Excel o PDF. En Contabilidad cierras el mes para bloquear ediciones.</p></div>
+<div class="seccion"><h3>Respaldar y restaurar</h3><p>Solo Admin: en Respaldos pica Crear respaldo ahora y descarga el .db. Para restaurar pide confirmacion con la palabra RESTAURAR; se guarda un respaldo previo solo.</p></div>
+<div class="seccion"><h3>Alertas</h3><p>La campana muestra urgentes. Solo Admin: en Alertas ve vencidas de mas de 30 dias, deudores de mas de $10k, gastos altos y facturas sin abono, mas Top 5.</p></div>
+<div class="seccion"><h3>Idioma y moneda</h3><p>Arriba a la derecha cambia Espanol o English y MXN o USD. Solo cambia etiquetas y simbolo, no convierte montos.</p></div>
+<div class="seccion"><h3>Estado del sistema</h3><p>Solo Admin: en Estado ve version, salud, totales, ultimo respaldo y ultimo deploy. Pica Verificar todo para revisar salud, estado y alertas de una vez.</p></div>
+</div>
+<p><a href="/">Volver a la app</a></p>
+</div>
+<script>
+(function () {
+  var q = document.getElementById("buscar"), secciones = Array.prototype.slice.call(document.querySelectorAll(".seccion"));
+  q.addEventListener("input", function () {
+    var t = q.value.trim().toLowerCase();
+    secciones.forEach(function (s) { s.hidden = t !== "" && s.textContent.toLowerCase().indexOf(t) < 0; });
+  });
+})();
+</script>
+</body>
+</html>

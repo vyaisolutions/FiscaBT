@@ -619,12 +619,21 @@ public class AdminController : ControllerBase
         catch { }
         var ensamblado = typeof(Program).Assembly;
         var version = ensamblado.GetName().Version?.ToString() ?? "1.0.0";
+        var commit = System.Environment.GetEnvironmentVariable("COMMIT_SHA") ?? "ver GitHub Actions";
         DateTime ultimoDeploy;
         try { ultimoDeploy = System.IO.File.GetLastWriteTimeUtc(ensamblado.Location); }
         catch { ultimoDeploy = DateTime.UtcNow; }
+        var totalClientes = 0;
+        var totalUsuarios = 0;
+        try
+        {
+            totalClientes = await _db.Clientes.CountAsync();
+            totalUsuarios = await _db.Usuarios.CountAsync();
+        }
+        catch { }
         return Ok(new
         {
-            version, salud, facturas = totalFacturas, ultimoRespaldo,
+            version, commit, salud, facturas = totalFacturas, clientes = totalClientes, usuarios = totalUsuarios, ultimoRespaldo,
             pesoRespaldoBytes = pesoRespaldo, ultimoDeploy,
             tests = "Ver workflow Deploy en GitHub Actions"
         });
