@@ -566,6 +566,35 @@ public class AdminController : ControllerBase
 
     public record PagosDto(string? ModoPago);
 
+    [HttpGet("configuracion/regional")]
+    public async Task<IActionResult> ConfigRegional()
+    {
+        var cfg = ConfigOrEmpty();
+        var idiomaDb = await _db.ConfigValores.Where(c => c.Clave == "Idioma").Select(c => c.Valor).FirstOrDefaultAsync();
+        var monedaDb = await _db.ConfigValores.Where(c => c.Clave == "Moneda").Select(c => c.Valor).FirstOrDefaultAsync();
+        var idioma = ((string.IsNullOrWhiteSpace(idiomaDb) ? null : idiomaDb) ?? cfg["FISCA_IDIOMA"] ?? "es").Trim().ToLowerInvariant();
+        var moneda = ((string.IsNullOrWhiteSpace(monedaDb) ? null : monedaDb) ?? cfg["FISCA_MONEDA"] ?? "MXN").Trim().ToUpperInvariant();
+        if (idioma != "es" && idioma != "en") idioma = "es";
+        if (moneda != "MXN" && moneda != "USD") moneda = "MXN";
+        return Ok(new { idioma, moneda });
+    }
+
+    [HttpPost("configuracion/regional")]
+    public async Task<IActionResult> GuardarConfigRegional([FromBody] RegionalDto datos)
+    {
+        var idioma = (datos.Idioma ?? "").Trim().ToLowerInvariant();
+        var moneda = (datos.Moneda ?? "").Trim().ToUpperInvariant();
+        if (idioma != "es" && idioma != "en") return BadRequest("Idioma invalido: usa es o en");
+        if (moneda != "MXN" && moneda != "USD") return BadRequest("Moneda invalida: usa MXN o USD");
+        await GuardarValor("Idioma", idioma);
+        await GuardarValor("Moneda", moneda);
+        AuditarRespaldo("GUARDAR_REGIONAL", $"Idioma={idioma} Moneda={moneda}");
+        await _db.SaveChangesAsync();
+        return Ok(new { guardado = true, idioma, moneda });
+    }
+
+    public record RegionalDto(string? Idioma, string? Moneda);
+
     [HttpGet("estado")]
     public async Task<IActionResult> Estado()
     {

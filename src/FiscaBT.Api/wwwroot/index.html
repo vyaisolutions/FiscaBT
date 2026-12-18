@@ -34,32 +34,34 @@
         <input id="operadorPassword" type="password" placeholder="password operador">
         <button id="crearOperadorBtn" type="button">Crear Operador</button>
       </span>
-      <button id="changePasswordBtn" type="button">Cambiar mi password</button>
+      <select id="idiomaSelect" title="Idioma / Language"><option value="es">Español</option><option value="en">English</option></select>
+      <select id="monedaSelect" title="Moneda"><option value="MXN">MXN $</option><option value="USD">USD US$</option></select>
+      <button id="changePasswordBtn" type="button" data-i18n="cambiarPass">Cambiar mi password</button>
       <button id="alertasBtn" type="button">ðŸ”” <span id="alertasCount">0</span></button>
       <span id="urgentesBadge" class="badge-urgente" hidden>âš ï¸ <span id="urgentesCount">0</span></span>
-      <button id="auditoriaBtn" type="button" hidden>AuditorÃ­a</button>
+      <button id="auditoriaBtn" type="button" hidden data-i18n="auditoria">Auditoría</button>
       <button id="cargarPruebaBtn" type="button" hidden>Cargar datos de prueba</button>
       <button id="borrarPruebaBtn" type="button" class="danger" hidden>Borrar datos de prueba</button>
-      <button id="usuariosBtn" type="button" hidden>Usuarios</button>
-      <button id="empresaBtn" type="button" hidden>Mi Empresa</button>
-      <button id="respaldoCompletoBtn" type="button" hidden>Exportar Respaldo Completo a Excel</button>
+      <button id="usuariosBtn" type="button" hidden data-i18n="usuarios">Usuarios</button>
+      <button id="empresaBtn" type="button" hidden data-i18n="empresa">Mi Empresa</button>
+      <button id="respaldoCompletoBtn" type="button" hidden data-i18n="exportarRespaldo">Exportar Respaldo Completo a Excel</button>
       <input id="busquedaGlobal" placeholder="Buscar (Ctrl+K)">
-      <button id="temaBtn" type="button">Tema Claro / Oscuro</button>
-      <button id="actualizarDatosBtn" type="button">Actualizar datos</button>
+      <button id="temaBtn" type="button" data-i18n="tema">Tema Claro / Oscuro</button>
+      <button id="actualizarDatosBtn" type="button" data-i18n="actualizar">Actualizar datos</button>
       <select id="empresaSelect"></select>
       <button id="apiKeysBtn" type="button" hidden>API Keys</button>
-      <button id="instalarAppBtn" type="button" hidden>Instalar app</button>
-      <button id="logoutBtn" type="button">Logout</button>
+      <button id="instalarAppBtn" type="button" hidden data-i18n="instalar">Instalar app</button>
+      <button id="logoutBtn" type="button" data-i18n="logout">Logout</button>
     </div>
   </header>
 
   <div id="alertasPanel" class="card" hidden>
-    <h2>Alertas</h2>
+    <h2 data-i18n="alertas">Alertas</h2>
     <div id="alertasLista"></div>
   </div>
 
   <div id="usuariosPanel" class="card" hidden>
-    <h2>Equipo</h2>
+    <h2 data-i18n="equipo">Equipo</h2>
     <div class="row wrap">
       <input id="nuevoUsuarioNombre" placeholder="Nombre">
       <input id="nuevoUsuarioEmail" placeholder="Correo">
@@ -78,7 +80,7 @@
   </div>
 
   <div id="empresaPanel" class="card" hidden>
-    <h2>Mi Empresa</h2>
+    <h2 data-i18n="empresa">Mi Empresa</h2>
     <div class="row wrap">
       <input id="empresaNombre" placeholder="Nombre">
       <input id="empresaRfc" placeholder="RFC">
@@ -104,7 +106,7 @@
   </div>
 
   <div id="configPanel" class="card" hidden>
-    <h2>Configuracion</h2>
+    <h2 data-i18n="configuracion">Configuracion</h2>
     <div class="row wrap">
       <input id="cfgSmtpHost" placeholder="SMTP host">
       <input id="cfgSmtpPort" placeholder="Puerto" value="587">
@@ -287,7 +289,7 @@
   </section>
 
   <section class="card" id="clientesPanel">
-    <h2>Clientes</h2>
+    <h2 data-i18n="clientes">Clientes</h2>
     <form id="clienteForm" class="row wrap">
       <input id="clienteId" type="hidden">
       <input id="clienteNombre" placeholder="Nombre" required>
@@ -319,7 +321,7 @@
   </section>
 
   <section class="card" id="facturasPanel">
-    <h2>Facturas</h2>
+    <h2 data-i18n="facturas">Facturas</h2>
     <form id="facturaForm" class="row wrap">
       <select id="facturaCliente" required></select>
       <input id="facturaFolio" placeholder="Folio, ej. F-001" required><button id="folioSugerirBtn" type="button" title="Sugerir siguiente folio">Sugerir</button>
@@ -450,9 +452,9 @@
 
   <p id="msg" class="error"></p>
   <nav id="mainMenu">
-    <button class="menu-btn" data-target="dashPanel">ðŸ“Š<span>Dashboard</span></button>
-    <button class="menu-btn" data-target="clientesPanel">ðŸ‘¥<span>Clientes</span></button>
-    <button class="menu-btn" data-target="facturasPanel">ðŸ§¾<span>Facturas</span></button>
+    <button class="menu-btn" data-target="dashPanel">ðŸ“Š<span data-i18n="dashboard">Dashboard</span></button>
+    <button class="menu-btn" data-target="clientesPanel">ðŸ‘¥<span data-i18n="clientes">Clientes</span></button>
+    <button class="menu-btn" data-target="facturasPanel">ðŸ§¾<span data-i18n="facturas">Facturas</span></button>
     <button class="menu-btn" data-target="resumenPanel">ðŸ“‘<span>Reportes</span></button>
     <button class="menu-btn extra" data-target="reporteMensualSection">ðŸ“…<span>Reporte Mensual</span></button>
     <button class="menu-btn extra" data-target="gastosPanel">ðŸ’¸<span>Gastos</span></button>

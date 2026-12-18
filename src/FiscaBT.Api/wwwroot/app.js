@@ -1,5 +1,23 @@
 const $ = id => document.getElementById(id);
-const money = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const idiomaActual = () => localStorage.getItem("fisca_idioma") || "es";
+const monedaActual = () => localStorage.getItem("fisca_moneda") || "MXN";
+const money = n => (monedaActual() === "USD" ? "US$" : "$") + Number(n || 0).toLocaleString(idiomaActual() === "en" ? "en-US" : "es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fechaCorta = iso => {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso).slice(0, 10);
+  const p2 = x => String(x).padStart(2, "0");
+  return idiomaActual() === "en" ? `${p2(d.getMonth() + 1)}/${p2(d.getDate())}/${d.getFullYear()}` : `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+const I18N = {
+  es: { dashboard: "Dashboard", clientes: "Clientes", facturas: "Facturas", guardar: "Guardar", buscar: "Buscar", filtrar: "Filtrar", limpiar: "Limpiar", alertas: "Alertas", equipo: "Equipo", busqueda: "Búsqueda global", empresa: "Mi Empresa", configuracion: "Configuración", contabilidad: "Contabilidad", logout: "Logout", cambiarPass: "Cambiar mi password", auditoria: "Auditoría", tema: "Tema Claro / Oscuro", actualizar: "Actualizar datos", instalar: "Instalar app", usuarios: "Usuarios", exportarRespaldo: "Exportar Respaldo Completo a Excel", guardarCliente: "Guardar cliente", crearFactura: "Crear factura" },
+  en: { dashboard: "Dashboard", clientes: "Customers", facturas: "Invoices", guardar: "Save", buscar: "Search", filtrar: "Filter", limpiar: "Clear", alertas: "Alerts", equipo: "Team", busqueda: "Global search", empresa: "My Company", configuracion: "Settings", contabilidad: "Accounting", logout: "Logout", cambiarPass: "Change my password", auditoria: "Audit", tema: "Light / Dark theme", actualizar: "Refresh data", instalar: "Install app", usuarios: "Users", exportarRespaldo: "Export Full Backup to Excel", guardarCliente: "Save customer", crearFactura: "Create invoice" }
+};
+const t = k => (I18N[idiomaActual()] || I18N.es)[k] || (I18N.es[k] || k);
+function aplicarIdioma() {
+  document.documentElement.lang = idiomaActual();
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+}
 let usuarioActual = null;
 const isAdmin = () => usuarioActual?.rol === "Admin";
 const isOperador = () => usuarioActual?.rol === "Operador";
@@ -189,6 +207,7 @@ async function initApp() {
     $("cargarPruebaBtn").hidden = true;
   }
   actualizarSesionInfo();
+  try { await initRegional(); } catch { aplicarIdioma(); }
   $("auditoriaBtn").hidden = !isAdmin();
   document.querySelectorAll('#mainMenu .menu-btn[data-target="auditoriaPanel"], #mainMenu .menu-btn[data-target="respaldosPanel"], #mainMenu .menu-btn[data-target="configPanel"], #mainMenu .menu-btn[data-target="contaPanel"], #mainMenu .menu-btn[data-target="estadoPanel"], #mainMenu .menu-btn[data-target="resumenIAPanel"]').forEach(b => b.hidden = !isAdmin());
   $("borrarPruebaBtn").hidden = !isAdmin();
@@ -1237,6 +1256,30 @@ $("temaBtn").addEventListener("click", () => {
   const oscuro = document.documentElement.dataset.tema !== "oscuro";
   document.documentElement.dataset.tema = oscuro ? "oscuro" : "";
   localStorage.setItem("fisca_tema", oscuro ? "oscuro" : "claro");
+});
+async function initRegional() {
+  $("idiomaSelect").value = idiomaActual();
+  $("monedaSelect").value = monedaActual();
+  aplicarIdioma();
+  if (isAdmin()) {
+    try {
+      const r = await api("/api/Admin/configuracion/regional");
+      if (!localStorage.getItem("fisca_idioma")) { localStorage.setItem("fisca_idioma", r.idioma); $("idiomaSelect").value = r.idioma; }
+      if (!localStorage.getItem("fisca_moneda")) { localStorage.setItem("fisca_moneda", r.moneda); $("monedaSelect").value = r.moneda; }
+      aplicarIdioma();
+    } catch { }
+  }
+}
+$("idiomaSelect").addEventListener("change", async () => {
+  localStorage.setItem("fisca_idioma", $("idiomaSelect").value);
+  aplicarIdioma();
+  if (isAdmin()) { try { await api("/api/Admin/configuracion/regional", { method: "POST", body: JSON.stringify({ idioma: $("idiomaSelect").value, moneda: monedaActual() }) }); } catch (e) { showMsg(e.message); } }
+  await Promise.all([loadDashboard(), loadReportes()].map(p => p.catch(() => {})));
+});
+$("monedaSelect").addEventListener("change", async () => {
+  localStorage.setItem("fisca_moneda", $("monedaSelect").value);
+  if (isAdmin()) { try { await api("/api/Admin/configuracion/regional", { method: "POST", body: JSON.stringify({ idioma: idiomaActual(), moneda: $("monedaSelect").value }) }); } catch (e) { showMsg(e.message); } }
+  await Promise.all([loadDashboard(), loadReportes()].map(p => p.catch(() => {})));
 });
 
 async function cargarEmpresaEnForm() {
